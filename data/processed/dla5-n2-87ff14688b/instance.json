@@ -1,0 +1,73 @@
+{
+  "route_id": "RouteID_168613ad-a0f2-45f8-92d4-3b49af746dfc",
+  "station_code": "DLA5",
+  "depot": {
+    "stop_id": "KY",
+    "lat": 33.937865,
+    "lng": -117.29738,
+    "xy_m": [
+      0.0,
+      0.0
+    ]
+  },
+  "stops": [
+    {
+      "stop_id": "DD",
+      "lat": 33.93956,
+      "lng": -117.294853,
+      "xy_m": [
+        234.07390465633944,
+        187.2634697095491
+      ],
+      "distance_m": 299.7635733853003
+    },
+    {
+      "stop_id": "TS",
+      "lat": 33.940409,
+      "lng": -117.29542,
+      "xy_m": [
+        181.9463579299627,
+        281.5491589079611
+      ],
+      "distance_m": 335.22291992905025
+    }
+  ],
+  "crs_epsg": 32611,
+  "origin_easting_northing_m": [
+    472517.5754655468,
+    3755306.424817893
+  ],
+  "schema_version": 1,
+  "status": "proposed_data_instance_not_flight_plan",
+  "source_file": "data/raw/amazon/merged_route_data.json.gz",
+  "source_sha256": "9e566c92697676d301048cfa3eac13255bc8a124d1ac885f68f523cb637ea33b",
+  "selection_rule": "Nearest distinct stops per route; rank routes by farthest selected distance",
+  "min_stop_distance_m_assumption": 100,
+  "margin_m": 250,
+  "horizontal_units": "metres",
+  "bbox_south_west_north_east": [
+    33.935603714467526,
+    -117.30010197140572,
+    33.94267152304873,
+    -117.2921343250966
+  ],
+  "unresolved": [
+    "flight altitude",
+    "launch pads/timing",
+    "physical limits",
+    "horizon",
+    "separation distance",
+    "missing building heights",
+    "corridor"
+  ],
+  "instance_id": "dla5-n2-87ff14688b",
+  "buildings_status": "geometry_prepared_heights_require_review",
+  "osm_source_sha256": "ced92521ff8a0099b5ecf751bbd1ff28d3bd3364f06cce48b69d59dd666e87e2",
+  "endpoint_building_overlap": {
+    "Depot": [
+      "way/547791516"
+    ],
+    "Stop 1": [],
+    "Stop 2": []
+  }
+}

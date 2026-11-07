@@ -1,0 +1,32 @@
+{
+  "raw_elements": 65,
+  "building_polygons": 64,
+  "suppressed_relation_member_ways": 0,
+  "relation_member_way_ids": 0,
+  "repairs": 0,
+  "height_sources": {
+    "unknown": 37,
+    "height_tag": 27
+  },
+  "issues": [
+    {
+      "osm_id": "node/5292754078",
+      "reason": "Point-only building; no footprint"
+    }
+  ],
+  "tag_coverage": {
+    "with_height_tag": 27,
+    "with_levels_tag": 0,
+    "invalid_height_tags": 0,
+    "invalid_levels_tags": 0
+  },
+  "metres_per_level_assumption": 3.0,
+  "unknown_height_policy": "null; no assumed safety ceiling",
+  "source_sha256": "ced92521ff8a0099b5ecf751bbd1ff28d3bd3364f06cce48b69d59dd666e87e2",
+  "crs_epsg": 32611,
+  "origin_easting_northing_m": [
+    472517.5754655468,
+    3755306.424817893
+  ],
+  "covers_proposed_instance": true
+}

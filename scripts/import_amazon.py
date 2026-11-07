@@ -3,6 +3,7 @@
 import argparse
 import gzip
 import hashlib
+import io
 import json
 import shutil
 from datetime import datetime, timezone
@@ -43,7 +44,7 @@ def main():
         sources.append(
             {
                 "split": split,
-                "source_path": str(source.resolve()),
+                "source_name": source.name,
                 "local_file": filename,
                 "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
                 "bytes": target.stat().st_size,
@@ -57,7 +58,10 @@ def main():
 
     merged_path = args.output / "merged_route_data.json.gz"
     # Preserve source NaN zone IDs; normalization belongs in instance preparation.
-    with gzip.open(merged_path, "wt", encoding="utf-8") as stream:
+    # mtime=0 and an empty stored filename keep the archive byte-for-byte reproducible.
+    with open(merged_path, "wb") as raw, gzip.GzipFile(
+            filename="", mode="wb", fileobj=raw, mtime=0) as binary, \
+            io.TextIOWrapper(binary, encoding="utf-8") as stream:
         json.dump(merged, stream, separators=(",", ":"))
     manifest = {
         "prepared_at_utc": datetime.now(timezone.utc).isoformat(),

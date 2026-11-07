@@ -1,0 +1,15 @@
+{
+  "endpoint": "https://overpass-api.de/api/interpreter",
+  "bbox_south_west_north_east": [
+    33.935603714467526,
+    -117.30010197140572,
+    33.94267152304873,
+    -117.2921343250966
+  ],
+  "retrieved_at_utc": "2026-11-07T17:13:22.660947+00:00",
+  "elements": 65,
+  "sha256": "ced92521ff8a0099b5ecf751bbd1ff28d3bd3364f06cce48b69d59dd666e87e2",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "license": "https://www.openstreetmap.org/copyright",
+  "note": "Raw elements, not yet reconstructed/validated building polygons."
+}

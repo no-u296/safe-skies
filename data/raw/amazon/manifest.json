@@ -1,0 +1,29 @@
+{
+  "prepared_at_utc": "2026-11-07T17:20:19.802233+00:00",
+  "registry": "https://registry.opendata.aws/amazon-last-mile-challenges/",
+  "sources": [
+    {
+      "split": "training",
+      "source_name": "route_data.json",
+      "local_file": "route_data.json",
+      "sha256": "da3a5d4e73b683d756111f0d9e6d3f20eb8e82adf7c89ee6ee0cb2239abd2f38",
+      "bytes": 78972162,
+      "routes": 6112,
+      "published_expected_routes": 6112,
+      "count_matches_published": true
+    },
+    {
+      "split": "evaluation",
+      "source_name": "eval_route_data.json",
+      "local_file": "eval_route_data.json",
+      "sha256": "dfd8a198b9df5e3b194d3a268f6f442edcd77f028870d54a8d7397a7bc366466",
+      "bytes": 37777768,
+      "routes": 3052,
+      "published_expected_routes": 3072,
+      "count_matches_published": false
+    }
+  ],
+  "merged_routes": 9164,
+  "merged_sha256": "9e566c92697676d301048cfa3eac13255bc8a124d1ac885f68f523cb637ea33b",
+  "note": "Counts describe these local files; missing records are not synthesized."
+}

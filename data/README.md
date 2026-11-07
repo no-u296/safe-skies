@@ -1,25 +1,57 @@
 # Data handling
 
-## Current main instance — 5 November 2026
+All inputs needed to run the project are tracked in Git (about 21 MB). Nothing
+needs downloading to reproduce the results. Updated 7 November 2026.
 
-Expanded DLA5 cache: `raw/osm/dla5-expanded/`, with original query, retrieval
-metadata and checksum. There are 1,511 raw elements / 1,510 footprints:
-728 explicit heights, 591 levels × 3 m and 191 unknown. SHA-256:
-`a6450be2a72f9ab95463d7538ee13d47c09b818d33baa1b92e5bb6bfd9107c36`.
-`scripts/prepare_corridor_instance.py` selects three real same-route stops,
-600–1,800 m away, ranked by direct footprint intersections with minimum 150 m
-spacing. Inputs and candidate audit are under `processed/dla5-urban-n3/`.
-Source unknown heights remain null. Default/manual heights are saved separately
-with modeled runs; explicit/levels-derived heights are protected in the editor.
-Surface pads are free-ground/terrace assumptions. See `../docs/phase3-status.md`
-for current reproduction commands and measured results. Earlier notes below
-describe historical data preparation.
+## What is in the repository
 
-The existing Amazon route files were found in
-`/mnt/New_Volume/courses/opti/project/` and imported into `raw/amazon/` on
-31 October 2026. After disk space was cleared, the initial source links were
-replaced with independent copies. A compressed merged copy
-(`merged_route_data.json.gz`) and SHA-256 manifest are also present locally.
+| Path | Content |
+| --- | --- |
+| `raw/amazon/merged_route_data.json.gz` | 9,164 unique Amazon routes (training + evaluation), reproducible gzip |
+| `raw/amazon/LICENSE-amazon-cc-by-nc-4.0.txt`, `AMAZON-README.txt` | Amazon's licence text and notice, shipped with the redistributed data |
+| `raw/amazon/manifest.json` | Source file names, SHA-256 checksums, route counts, merged checksum |
+| `raw/osm/dla5-expanded/` | Main-scenario OSM cache: 1,511 raw elements, query, retrieval metadata, SHA-256 |
+| `raw/osm/dla5-n2-87ff14688b/` | Small-instance OSM cache: 65 raw elements, query, metadata |
+| `processed/dla5-urban-n3/` | Main instance: 3 stops, 1,510 local-metre footprints, summary, candidate audit |
+| `processed/dla5-n2-87ff14688b/` | Small two-stop instance used by the overhead regression |
+
+Not tracked: `raw/amazon/route_data.json` and `raw/amazon/eval_route_data.json`
+(79 MB and 38 MB copies that the merged file replaces) and everything in
+`../outputs/`, which the scripts regenerate. If you have the original splits,
+`scripts/import_amazon.py` rebuilds the merged file and manifest. Plain-JSON
+combined copies of the dataset are not tracked: they are 117–179 MB, above GitHub's
+100 MB per-file limit, and carry the same content as the 17 MB gzip.
+
+## Main instance (`dla5-urban-n3`)
+
+OSM cache bbox (south, west, north, east): `33.932, -117.307, 33.952, -117.282`.
+The 1,511 raw elements reconstruct into 1,510 footprints: 728 explicit heights,
+591 levels × 3 m and 191 unknown. The cache SHA-256 is
+`0fd6297767365cbde28acd1042acb76135a7eb5fcb1430a037b69231fbbc469c`
+(retrieved 7 November 2026). An earlier retrieval on 5 November had a different
+checksum with the same element count; Overpass is live, so a re-download can differ.
+
+`scripts/prepare_corridor_instance.py` selects three real stops from route
+`RouteID_168613ad-a0f2-45f8-92d4-3b49af746dfc`, 600–1,800 m from the depot, ranked
+by direct footprint intersections with at least 150 m between stops. Source unknown
+heights remain null. Default/manual heights are saved separately with modeled runs,
+and explicit/levels-derived heights are protected in the editor. Surface pads are
+free-ground/terrace assumptions. See [phase 3 status](../docs/phase3-status.md).
+
+## Instance IDs
+
+An ID is `<station>-n<stops>-<10 hex>`, a hash of the instance content (route, stops,
+depot, projection, bbox, selection settings). It deliberately excludes the source
+file's location and checksum, so the same selection gets the same ID on any machine.
+The small instance is `dla5-n2-87ff14688b`; the earlier documents' `dla5-n2-738bfaccc9`
+was the same selection under a hash that included a local file path.
+
+## Amazon routes
+
+Source: the 2021 Amazon Last Mile Routing Research Challenge, from the registry at
+<https://registry.opendata.aws/amazon-last-mile-challenges/>. We use only
+`route_data.json` (training) and `eval_route_data.json` (evaluation). The package,
+travel-time and sequence files are not needed.
 
 | Split | Local route count | Published count |
 | --- | ---: | ---: |
@@ -28,83 +60,61 @@ replaced with independent copies. A compressed merged copy
 | Combined | 9,164 | 9,184 |
 
 The evaluation file contains 20 fewer routes than the published count; the cause
-has not been established. Do not describe this local copy as the complete 9,184
-routes. It is sufficient to start small-instance work; recover/verify the missing
-records later if the full dataset is needed. Existing source NaN zone IDs are
-preserved in the merged raw file and will need normalization for strict JSON
-instance exports.
+has not been established. It is not a merge error on our side: the team's earlier
+`route_data_combined.json` (outside this repo) holds exactly the same 9,164 routes,
+all identical to this merged file (checked 7 November 2026). Do not describe this copy as the complete 9,184 routes.
+It is sufficient for small instances. Source NaN zone IDs are preserved in the
+merged file; the pipeline does not use `zone_id`, and instance exports carry only
+stop IDs and coordinates, so no NaN reaches them.
 
-To repeat the import from the original local files:
-
-```bash
-python scripts/import_amazon.py \
-  /mnt/New_Volume/courses/opti/project/route_data.json \
-  /mnt/New_Volume/courses/opti/project/eval_route_data.json
-```
-
-Optionally use `--link` on a machine with limited space. Read the
-compressed merged file with `json.load(gzip.open(path, "rt"))` in Python.
-
-Sample OSM data has been downloaded and checksum-verified in `raw/osm/sample-la/`.
-It contains 4,504 raw elements (3 nodes, 4,440 ways, 61 relations); these are not
-yet reconstructed or deduplicated building polygons. The final experiment still
-needs a bounding box matched to the selected depot/stops. Download only that
-area, rather than a whole city/country extract.
-The master's example LA area can be fetched as a setup sample (it does not select
-the final experiment):
+Read it with `json.load(gzip.open(path, "rt"))`. To rebuild it from the splits:
 
 ```bash
-python scripts/fetch_osm.py --bbox 34.088 -118.295 34.103 -118.276
+python scripts/import_amazon.py path/to/route_data.json path/to/eval_route_data.json
 ```
 
-For the real instance, substitute the depot/stop bounding box plus a margin.
+The importer validates the structure, rejects overlapping route IDs, writes a
+byte-reproducible gzip (fixed mtime) and a manifest with checksums and file names
+(no absolute local paths). Add `--link` to symlink instead of copying the splits.
 
-## Phase 1 preparation
+## OpenStreetMap buildings
 
-`scripts/prepare_instance.py` now shortlists actual routes and prepares a proposed
-DLA5 two-stop instance. It reconstructs sample polygons, measures height coverage,
-and produces separate location/building previews. The sample cache does not
-cover the DLA5 instance; a matching query has been prepared. Run
-`.venv/bin/python scripts/prepare_instance.py --download` to fetch that area and
-regenerate the combined preview. See `docs/phase1-status.md` for measured results.
+Each cache is the raw Overpass response for `nwr["building"](bbox); out body geom;`
+with its query, endpoint, retrieval time and SHA-256. Preparation scripts verify the
+checksum and reject responses with an error remark. To fetch a new area:
 
-Height handling currently uses a valid explicit height first, then positive
-levels multiplied by the documented 3 m assumption; otherwise the height remains
-null. No assumed default height or safety ceiling is silently introduced.
+```bash
+python scripts/fetch_osm.py --bbox SOUTH WEST NORTH EAST --output data/raw/osm/<name>
+```
 
-If downloading fails, the downloader now retries sequentially and falls back
-from `overpass-api.de` to `overpass.private.coffee`, both global instances listed
-at https://wiki.openstreetmap.org/wiki/Overpass_API. It rejects incomplete error
-responses and records the successful endpoint. `Errno 101: Network is unreachable`
-is a connectivity/routing failure; fallback cannot fix a disconnected machine.
-Rerun the same `prepare_instance.py --download` command after reconnecting.
+The downloader tries `overpass-api.de`, then `overpass.private.coffee`, with retries,
+and rejects incomplete responses. `Errno 101: Network is unreachable` is a
+connectivity failure that fallback cannot fix; rerun when the network works.
+Use a small box to avoid timeouts. The master's sample LA area
+(`34.088 -118.295 34.103 -118.276`) is optional and unused by the main scenario;
+`prepare_instance.py` previews it if cached at `raw/osm/sample-la/`.
 
-## Local storage
+Heights use an explicit valid tag first, then positive `building:levels` × 3 m;
+otherwise the height stays null in the data. Scenario configs and manual overrides
+supply a modeled height for unknown buildings, flagged as an assumption.
 
-- `raw/amazon/`: original route JSON files or the existing merged file.
-- `raw/osm/`: cached Overpass JSON, query text, and retrieval metadata.
-- `processed/<instance_id>/`: selected stops, local-coordinate building geometry,
-  corridor definitions, CRS, configuration, and provenance.
-- `../outputs/<run_id>/`: trajectories, verification, convergence, and plots.
+## Provenance rules
 
-These directories are ignored by Git except for placeholders. Small synthetic
-test fixtures will be tracked under `tests/fixtures/`. Do not commit raw datasets
-or derived real-data samples until their redistribution requirements are checked.
+Every real instance records source file checksums, route and stop IDs, source URLs,
+the query/bounding box, retrieval date, coordinate transform, height-source counts
+and the missing-height policy. Raw OSM responses are preserved so experiments do not
+depend on live API availability. Derived geometry is in local metres and is not
+WGS84 GeoJSON. Small synthetic fixtures for tests live in the test files.
 
-Every real instance should identify source files and SHA-256 checksums, route and
-stop IDs, source URLs, query/bounding box, retrieval date, coordinate transform,
-height-source counts, missing-height policy, and preprocessing version. Preserve
-raw OSM responses so experiments do not depend on live API availability.
+## Licensing and attribution
 
-## Sources
+- OpenStreetMap: ODbL, <https://www.openstreetmap.org/copyright>. Keep
+  `© OpenStreetMap contributors` in map views and exported figures. Redistributing
+  the cached extracts here is permitted with that attribution.
+- Amazon challenge data: CC BY-NC 4.0, so **attribution and non-commercial use only**.
+  Merchan et al. (2022), *2021 Amazon Last Mile Routing Research Challenge: Data Set*,
+  Transportation Science, <https://doi.org/10.1287/trsc.2022.1173>.
 
-- OpenStreetMap: https://www.openstreetmap.org/copyright (ODbL; include
-  `© OpenStreetMap contributors` in map views and exported figures).
-- Amazon challenge registry: https://registry.opendata.aws/amazon-last-mile-challenges/
-  (CC BY-NC 4.0).
-- Merchan et al. (2022), *2021 Amazon Last Mile Routing Research Challenge:
-  Data Set*: https://doi.org/10.1287/trsc.2022.1173.
-
-The coordinate data comes from historical truck deliveries with privacy
-obfuscation. We reuse locations to construct an optimization experiment; they
-are not evidence of real drone operations or validated landing sites.
+The coordinates come from historical truck deliveries with privacy obfuscation. We
+reuse locations to build an optimization experiment; they are not evidence of real
+drone operations or validated landing sites.

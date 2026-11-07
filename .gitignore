@@ -27,11 +27,11 @@ htmlcov/
 .idea/
 .vscode/
 
-# Downloaded datasets, caches, and generated runs stay out of Git.
-/data/raw/*
-!/data/raw/.gitkeep
-/data/processed/*
-!/data/processed/.gitkeep
+# Datasets are tracked (OSM: ODbL, Amazon: CC BY-NC 4.0; see data/README.md).
+# Only the redundant per-split Amazon copies are skipped: the merged file is what is used.
+/data/raw/amazon/route_data.json
+/data/raw/amazon/eval_route_data.json
+# Generated runs stay out of Git (including viewer height overrides).
 /outputs/*
 !/outputs/.gitkeep
 /tmp/
