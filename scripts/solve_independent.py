@@ -8,7 +8,9 @@ from pathlib import Path
 
 import numpy as np
 
+from safe_skies.experiments import price_of_realism
 from safe_skies.overhead import prepare_scenario
+from safe_skies.scp import solve_scp
 from safe_skies.solvers import solve_independent
 from safe_skies.verification import verify
 from safe_skies.visualization import save_diagnostics, save_trajectory_preview
@@ -22,6 +24,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("configs/dla5-overhead.json"))
     parser.add_argument("--output", type=Path, default=Path("outputs/independent/dla5-overhead"))
+    parser.add_argument("--coordinate", action="store_true",
+                        help="Also run coordinated SCP and save coordinated_* results")
     args = parser.parse_args()
     config = json.loads(args.config.read_text())
     source = Path("data/processed")/config["instance_id"]
@@ -39,7 +43,9 @@ def main():
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
     # Remove stale success artifacts if this run fails or is infeasible.
-    for name in ("trajectories.npz", "verification.json", "preview.html", "diagnostics.png", "metrics.json"):
+    for name in ("trajectories.npz", "verification.json", "preview.html", "diagnostics.png",
+                 "metrics.json", "coordinated.npz", "coordinated-verification.json",
+                 "scp_history.json"):
         (output/name).unlink(missing_ok=True)
     write_json(output/"instance.json", scenario)
     write_json(output/"buildings.local.json", modeled)
@@ -67,6 +73,25 @@ def main():
     print("Preview:", output/"preview.html")
     if not report["independent_feasible"]:
         raise SystemExit("Independent verification failed")
+    if args.coordinate:
+        coordinated, history, scp_summary = solve_scp(scenario, corridor, trajectory)
+        joint = verify(scenario, corridor, modeled, coordinated)
+        write_json(output/"scp_history.json", {"summary": scp_summary, "iterations": history})
+        write_json(output/"coordinated-verification.json", joint)
+        np.savez_compressed(output/"coordinated.npz", **coordinated)
+        ok = joint["joint_feasible"]
+        metrics.update(coordinated_status="verified_coordinated" if ok else "coordination_failed",
+                       objective_coordinated=joint["objective_recomputed"],
+                       price_of_realism_pct=price_of_realism(joint["objective_recomputed"],
+                                                             report["objective_recomputed"])
+                       if ok else None)
+        write_json(output/"metrics.json", metrics)
+        print("Coordinated:", metrics["coordinated_status"], "J =", metrics["objective_coordinated"],
+              "price of realism % =", metrics["price_of_realism_pct"])
+        print("Coordinated minima:", [round(p["minimum_distance_m"], 4)
+                                      for p in joint["pairwise_minima"]])
+        if not ok:
+            raise SystemExit("Coordinated verification failed")
 
 
 if __name__ == "__main__":

@@ -183,3 +183,74 @@ def save_corridor_overview(path, result):
     fig.tight_layout(rect=(0, 0.09, 1, 0.95))
     fig.savefig(path, dpi=160)
     plt.close(fig)
+
+
+def continuous_positions(trajectory, dt, fine_time):
+    """Exact constant-acceleration positions at arbitrary times (N, len(fine_time), 3)."""
+    time = trajectory["time_s"]
+    indices = np.minimum((fine_time/dt).astype(int), len(time)-2)
+    tau = (fine_time-time[indices])[None, :, None]
+    p, v, a = (trajectory[k] for k in ("position_m", "velocity_m_s", "acceleration_m_s2"))
+    return p[:, indices]+tau*v[:, indices]+0.5*tau*tau*a[:, indices]
+
+
+def save_separation_comparison(path, scenario, independent, coordinated, window_s=None):
+    """Pairwise distance over time: independent (dashed grey) vs coordinated, per pair."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    cfg, dt = scenario["config"], scenario["dt_s"]
+    end = independent["time_s"][-1] if window_s is None else min(window_s, independent["time_s"][-1])
+    fine = np.linspace(0, end, 1201)
+    base = continuous_positions(independent, dt, fine)
+    coord = continuous_positions(coordinated, dt, fine)
+    pairs = [(i, j) for i in range(len(base)) for j in range(i+1, len(base))]
+    fig, axes = plt.subplots(1, len(pairs), figsize=(4.2*len(pairs), 3.6), sharey=True,
+                             squeeze=False)
+    for ax, (i, j) in zip(axes[0], pairs, strict=True):
+        ax.plot(fine, np.linalg.norm(base[i]-base[j], axis=1), color="#8a8f98",
+                linestyle="--", linewidth=1.6, label="Independent")
+        ax.plot(fine, np.linalg.norm(coord[i]-coord[j], axis=1), color="#2a6fdb",
+                linewidth=2, label="Coordinated (SCP)")
+        ax.axhline(cfg["separation_m"], color="#c0392b", linewidth=1.2, label="D_safe")
+        ax.set(title=f"Drones {i+1}–{j+1}", xlabel="Time (s)")
+        ax.grid(alpha=0.25)
+    axes[0][0].set_ylabel("Distance (m)")
+    axes[0][0].set_ylim(0, 4*cfg["separation_m"])
+    axes[0][-1].legend(loc="upper left", frameon=False)
+    fig.suptitle(f"Pairwise separation, first {end:g} s (exact continuous motion)")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def save_scp_convergence(path, history, separation):
+    """SCP iterations as small multiples: effort, worst sampled violation, min separation."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    rows = [h for h in history if "effort" in h]
+    it = [h["iteration"] for h in rows]
+    accepted = np.array([h["accepted"] for h in rows], dtype=bool)
+    series = [("Control effort J (m²/s³)", [h["effort"] for h in rows]),
+              ("Worst sampled violation (m)", [h["max_sample_violation_m"] for h in rows]),
+              ("Min continuous separation (m)", [h["min_continuous_separation_m"] for h in rows])]
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
+    for ax, (label, values) in zip(axes, series, strict=True):
+        values = np.asarray(values, float)
+        ax.plot(it, values, color="#2a6fdb", linewidth=2)
+        ax.plot(np.asarray(it)[accepted], values[accepted], "o", color="#2a6fdb",
+                markersize=6, label="accepted")
+        ax.plot(np.asarray(it)[~accepted], values[~accepted], "x", color="#8a8f98",
+                markersize=7, label="rejected")
+        ax.set(title=label, xlabel="SCP iteration")
+        ax.ticklabel_format(axis="y", useOffset=False)
+        ax.grid(alpha=0.25)
+    axes[2].axhline(separation, color="#c0392b", linewidth=1.2, label="D_safe")
+    axes[2].legend(frameon=False)
+    fig.suptitle("SCP convergence (selected timing)")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
