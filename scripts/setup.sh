@@ -4,7 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 if [ ! -x .venv/bin/python ]; then
-    python3 -m venv .venv
+    python3 -m venv .venv  # Python 3.11 or newer (tested on 3.14)
 fi
 
 .venv/bin/python -m pip install -e '.[dev,viz]'
@@ -12,10 +12,6 @@ fi
 .venv/bin/python scripts/check_environment.py
 .venv/bin/ruff check .
 .venv/bin/python -m pip freeze > .venv/installed-versions.txt
-if [ ! -f data/raw/osm/sample-la/buildings.json ]; then
-    # Master's example area; final experiment selection comes later.
-    .venv/bin/python scripts/fetch_osm.py --bbox 34.088 -118.295 34.103 -118.276
-fi
 echo 'Libraries installed and solver checks passed.'
-echo 'Sample OSM buildings cached under data/raw/osm/sample-la/.'
+echo 'Datasets are tracked in Git under data/; no download is needed.'
 echo 'Activate with: source .venv/bin/activate'

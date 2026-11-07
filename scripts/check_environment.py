@@ -7,19 +7,17 @@ import matplotlib
 import numpy as np
 import plotly.graph_objects as go
 import pyproj
-import streamlit
 from shapely.geometry import Polygon
 
 
 def main():
     for package in (
-        "safe-skies", "numpy", "scipy", "cvxpy", "shapely", "pyproj", "plotly",
-        "streamlit", "matplotlib",
+        "safe-skies", "numpy", "scipy", "cvxpy", "osqp", "clarabel", "shapely", "pyproj",
+        "plotly", "matplotlib",
     ):
         print(f"{package}: {version(package)}")
 
     matplotlib.use("Agg")
-    assert streamlit.__version__
     assert Polygon([(0, 0), (1, 0), (0, 1)]).area == 0.5
     transformer = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32611", always_xy=True)
     assert np.all(np.isfinite(transformer.transform(-118.25, 34.05)))
