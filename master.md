@@ -5,6 +5,39 @@
 **Team:** Amogh Gurudatta · Surya Kiran Basava · Varshini Praveen · Varshini Balaji
 **Status:** Part 1 (proposal and motivation presentation) is **done**. The team is now starting Part 2.
 
+**Current implementation (5 November 2026):** read `docs/phase3-status.md` first.
+The main scenario uses three real DLA5 dropoffs 1.09–1.64 km away and 1,510
+buildings (728 explicit heights, 591 levels × 3 m, 191 editable unknowns).
+Independent QPs model separated nearby surface pads, takeoff, connected convex
+transit corridors, and surface landing; terrace fallback is supported.
+Individual continuous verification passes; pairwise conflicts remain.
+Run `.venv/bin/python scripts/viewer.py` and open `http://127.0.0.1:8765`
+for right-click height editing, bulk changes, persisted overrides and re-solves.
+The old overhead scenario is retained for regression. Next implement SCP on
+the surface-flight model. Parameters remain course-model assumptions.
+Updates below record earlier milestones.
+
+**Setup update (31 October 2026):** see `docs/implementation-plan.md` for the
+implementation phases. This is a course repo: direct commits/pushes to `main`,
+without PRs. The existing route files were located in
+`/mnt/New_Volume/courses/opti/project/`: actual counts are 6,112 training + 3,052
+evaluation = **9,164**, not 9,184. The missing 20 evaluation records are unresolved;
+full-dataset counts elsewhere below describe the published dataset or earlier
+team reports. Independent local source copies, compressed merge, and manifest are under
+`data/raw/amazon/`; details in `data/README.md`. Setup is now verified after the
+user ran the script: libraries installed, both solver checks passed, geometry/3D
+HTML/dependency/lint checks passed, and sample OSM data was downloaded and verified
+(4,504 raw elements). The sample area is not the final experiment selection.
+Disk space is cleared.
+
+**Phase 1 update (2 November 2026):** implemented route shortlisting, metric
+projection, footprint reconstruction (including multipolygon holes), explicit
+height provenance, and offline HTML/PNG previews. Proposed instance:
+`dla5-n2-738bfaccc9`, two stops 299.76 m and 335.22 m from DLA5. This is a data
+instance, not a flight solution. The separate setup cache yields 4,501 footprints
+(4,410 explicit heights, 13 levels-based, 78 unknown); matching DLA5 buildings
+still need downloading. Nine tests and lint pass. See `docs/phase1-status.md`.
+
 ---
 
 ## 0. How to use this file

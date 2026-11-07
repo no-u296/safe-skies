@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "instance_id": "dla5-n2-738bfaccc9",
+  "description": "Illustrative hover-to-hover overhead scenario; excludes takeoff, landing, terrain and flight permissions. Parameters are course-model assumptions, not vehicle specifications.",
+  "unknown_height_m": 20.0,
+  "building_horizontal_margin_m": 3.0,
+  "building_vertical_margin_m": 5.0,
+  "hover_altitude_m": 30.0,
+  "altitude_ceiling_m": 60.0,
+  "horizontal_padding_m": 30.0,
+  "start_offsets_xy_m": [[-6.0, 0.0], [6.0, 0.0]],
+  "duration_s": 60.0,
+  "intervals": 60,
+  "velocity_component_limit_m_s": 10.0,
+  "acceleration_component_limit_m_s2": 3.0,
+  "separation_m": 10.0,
+  "verification_tolerance": 0.0001,
+  "solver": "CLARABEL"
+}

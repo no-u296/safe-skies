@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe Skies · Flight laboratory</title><link rel="stylesheet" href="/style.css">
+<script src="/plotly.js" defer></script><script src="/app.js" defer></script></head>
+<body><header><div><span class="eyebrow">SAFE SKIES / OPTIMIZATION COURSE</span><h1>Flight laboratory</h1>
+<p>Real buildings. Editable assumptions. Surface-to-surface flight.</p></div><div id="status" role="status">Loading scenario…</div></header>
+<main><section class="stage"><div class="toolbar"><label><input type="checkbox" id="corridors" checked> Flight corridors</label>
+<label><input type="checkbox" id="guides"> Guide paths</label><label><input type="checkbox" id="heightScale" checked> Height ×6 (display)</label><span id="scenarioLabel"></span></div>
+<div id="scene" aria-label="Interactive 3D building and flight scene"></div>
+<div class="playback"><button id="play" disabled>Play</button><input id="time" aria-label="Simulation time" type="range" min="0" max="240" step="0.1" value="0"><output id="clock">0.0 s</output><span id="phase"></span></div>
+<div class="maphead"><h2>Building editor · top view</h2><span>Right-click to edit · Shift-click for multiple · Wheel to zoom · Drag to pan · Double-click to fit</span></div>
+<canvas id="map" aria-label="Top-down building editor"></canvas>
+<p class="legend"><span class="recorded">● Recorded / levels × 3 m</span><span class="unknown">● Unknown height</span><span class="manual">● Manual assumption</span><span>Green outline: selected</span></p>
+<p class="credit">© OpenStreetMap contributors · Amazon Last Mile Routing Research Challenge. Flat ground assumed. Nearby free-space pads are lawn/access proxies; terrace use is an assumption.</p></section>
+<aside><section><h2>Height assumptions</h2><p>Only buildings without a usable height or floor count can be edited. Edits are saved locally when applied.</p>
+<div id="buildingInfo">Right-click an orange building in the map or 3D view.</div>
+<label>Building height (m)<input id="height" type="number" min="0.1" max="300" step="0.5" value="20"></label>
+<div class="row"><button id="setHeight">Queue height</button><button id="resetHeight">Reset selected</button></div>
+<hr><strong id="selectedCount">0 buildings selected</strong><div class="row"><button id="selectUnknown">Select all unknown</button><button id="clearSelection">Clear</button></div>
+<label>Add to selected heights (m)<input id="delta" type="number" value="5" step="1"></label><button id="addHeight">Queue addition</button>
+<label>Set selected heights to (m)<input id="bulkHeight" type="number" min="0.1" max="300" value="20" step="1"></label><button id="setBulk">Queue selected heights</button>
+<button id="resetAll" class="quiet">Reset all manual heights</button><p id="draftCount">No unapplied edits</p>
+<label>Flight duration (s)<input id="duration" type="number" min="60" max="600" value="240" step="1"></label>
+<button id="optimize" class="primary">Apply edits &amp; optimize</button><p id="editMessage" role="alert"></p></section>
+<section><h2>Verification</h2><div id="verification">Waiting for the optimizer.</div></section>
+<section><h2>Launch & delivery surfaces</h2><div id="pads">Ground pads are preferred; terraces are the last resort.</div></section>
+<section><h2>What changes?</h2><p>Applying edits stops playback, rebuilds obstacle-free corridors, solves each flight again and checks its continuous motion. If planning or optimization fails, no old flight is shown as current.</p><p>This is the independent baseline. Pairwise conflicts are reported; coordinated SCP is the next stage.</p></section></aside></main></body></html>

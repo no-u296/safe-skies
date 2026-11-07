@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safe-skies"
+version = "0.1.0"
+description = "Optimization course project for collision-free multi-drone delivery trajectories"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "numpy>=1.26,<3",
+  "scipy>=1.12,<2",
+  "cvxpy>=1.5,<2",
+  "osqp>=1,<2",
+  "clarabel>=0.9,<1",
+  "shapely>=2,<3",
+  "pyproj>=3.6,<4",
+  "requests>=2.31,<3",
+  "pydantic>=2.7,<3",
+  "pyyaml>=6,<7",
+]
+
+[project.optional-dependencies]
+viz = ["plotly>=5.24,<7", "streamlit>=1.40,<2", "matplotlib>=3.8,<4"]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+safe_skies = ["web/*.html", "web/*.css", "web/*.js"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
