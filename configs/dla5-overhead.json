@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "instance_id": "dla5-n2-738bfaccc9",
+  "instance_id": "dla5-n2-87ff14688b",
   "description": "Illustrative hover-to-hover overhead scenario; excludes takeoff, landing, terrain and flight permissions. Parameters are course-model assumptions, not vehicle specifications.",
   "unknown_height_m": 20.0,
   "building_horizontal_margin_m": 3.0,

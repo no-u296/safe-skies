@@ -126,6 +126,8 @@ def make_instance(candidate, source_path, margin_m=250, min_distance_m=100):
         "unresolved": ["flight altitude", "launch pads/timing", "physical limits", "horizon",
                        "separation distance", "missing building heights", "corridor"],
     })
-    identity = json.dumps(instance, sort_keys=True).encode()
+    # Local file location/checksum (gzip headers embed timestamps) must not change the ID.
+    identity = json.dumps({k: v for k, v in instance.items()
+                           if k not in ("source_file", "source_sha256")}, sort_keys=True).encode()
     instance["instance_id"] = f"{candidate['station_code'].lower()}-n{len(candidate['stops'])}-" + hashlib.sha256(identity).hexdigest()[:10]
     return instance

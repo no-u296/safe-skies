@@ -12,7 +12,7 @@ from safe_skies.planning import map_domain
 
 
 def prepare():
-    base = json.loads(Path("data/processed/dla5-n2-738bfaccc9/instance.json").read_text())
+    base = json.loads(Path("data/processed/dla5-n2-87ff14688b/instance.json").read_text())
     cache = Path("data/raw/osm/dla5-expanded")
     if not (cache/"buildings.json").exists():
         raise ValueError("Expanded cache missing. Run the fetch command in docs/phase3-status.md")

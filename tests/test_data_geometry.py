@@ -30,6 +30,10 @@ def test_metric_frame_roundtrip_and_distinct_stop_selection(tmp_path):
     for point in [candidate["depot"], *candidate["stops"]]:
         assert south < point["lat"] < north and west < point["lng"] < east
     assert make_instance(candidate, source)["instance_id"] == instance["instance_id"]
+    # The ID identifies the instance content, not where or when the source file was saved.
+    moved = tmp_path / "elsewhere.json"
+    moved.write_text(json.dumps({"route": route}, indent=2))
+    assert make_instance(candidate, moved)["instance_id"] == instance["instance_id"]
     with pytest.raises(ValueError):
         route_candidate("route", route, 3)
 
