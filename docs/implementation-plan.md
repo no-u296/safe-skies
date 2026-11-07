@@ -1,5 +1,15 @@
 # Safe Skies implementation plan
 
+## Implementation update — 7 November 2026 (Phase 4)
+
+Phase 4 (coordinated SCP) is implemented and verified; see `phase4-status.md`. On
+`dla5-urban-n3` the coordinated solution is jointly feasible (all pairs ≥ 10 m), with a
+price of realism of +0.025 % against the same-timing independent solve. A 16 s staggered
+launch of drone 3 was needed: under the original fixed timing SCP stalls at 6.98 m.
+Experiments (N = 2, 3; D_safe 5–20 m; horizon 180–300 s) are in `outputs/experiments/`.
+The viewer shows both solutions. Remaining: the course-method comparison (Phase 5's
+barrier/gradient/Newton work), N = 5 and the final report.
+
 ## Implementation update — 7 November 2026
 
 The repository now runs from a fresh checkout: datasets are tracked in Git (`data/`), and

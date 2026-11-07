@@ -121,7 +121,7 @@ so an infeasible solve cannot leave a previous successful trajectory in place.
 Individual and joint feasibility remain separate fields. A failed separation
 check is expected in the independent baseline and does not invalidate its QPs.
 
-All 17 tests (at that stage; 25 across the project now) and Ruff passed. Validation includes an analytical minimum-effort discrete double-integrator
+All 17 tests (at that stage; 30 across the project now) and Ruff passed. Validation includes an analytical minimum-effort discrete double-integrator
 case, an infeasible speed/horizon case, state corruption/nonfinite rejection,
 an interior-arc corridor failure, linear and accelerating continuous collision
 cases, a two-drone solve whose knots are separated but whose arcs collide, and

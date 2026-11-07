@@ -5,7 +5,8 @@
 **Team:** Amogh Gurudatta · Surya Kiran Basava · Varshini Praveen · Varshini Balaji
 **Status:** Part 1 (proposal and motivation presentation) is **done**. The team is now starting Part 2.
 
-**Current implementation (7 November 2026):** read `README.md` and `docs/phase3-status.md` first.
+**Current implementation (7 November 2026):** read `README.md`, `docs/phase4-status.md` (hard problem,
+SCP: verified, price of realism +0.025 %) and `docs/phase3-status.md` first.
 All datasets are tracked in `data/`; `bash scripts/setup.sh` builds the environment (Python 3.11+,
 tested on 3.14) and the results below were reproduced from a fresh checkout. The instance ID of the
 small DLA5 instance is now `dla5-n2-87ff14688b` (content hash; it was `dla5-n2-738bfaccc9`).

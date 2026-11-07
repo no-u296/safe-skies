@@ -122,7 +122,7 @@ squared-distance stationary points, independently of playback sampling.
 | Pair 2–3 minimum | 18.152267 m at 14.327060 s |
 | Joint feasibility | fail: independent flights conflict |
 
-SCP is still pending. Individual building-clearance success is not coordinated
+SCP is now implemented (see `phase4-status.md`). Individual building-clearance success is not coordinated
 multi-drone feasibility. The viewer exposes this distinction.
 
 ## Reproduction and validation
@@ -132,7 +132,7 @@ The data is tracked in Git, so no download is needed:
 
 ```bash
 .venv/bin/python scripts/solve_corridors.py   # ~15-20 s; CLI solve plus saved figures
-.venv/bin/python -m pytest -q                 # 25 passed
+.venv/bin/python -m pytest -q                 # 30 passed (about 1 minute)
 node tests/check_viewer_ui.cjs
 .venv/bin/python -m ruff check src scripts tests
 .venv/bin/python scripts/viewer.py            # then open http://127.0.0.1:8765
@@ -150,7 +150,7 @@ The live viewer was also exercised over HTTP: the initial solve completes, an ov
 recorded-height building is rejected with a 400, and a bulk edit of all 191 unknown
 heights to 25 m re-solves successfully (unchanged path, since those constraints are inactive).
 
-25 Python tests pass, including actual HTTP bulk-edit/re-solve requests,
+30 Python tests pass, including actual HTTP bulk-edit/re-solve requests,
 persistence, protected-height rejection and removal of old results. Node tests
 exercise right-click hit selection, multiselection, atomic bulk validation,
 restart and failure state with DOM/canvas stubs. Ruff and JS syntax checks pass.
@@ -160,7 +160,5 @@ interaction (real right-click on the 3D scene) is not yet manually verified.
 To rebuild the inputs from sources instead of using the tracked data, see
 [data/README.md](../data/README.md) and the "Rebuilding the data" section of the README.
 
-Next: SCP on this surface-flight scenario with unchanged comparison constraints,
-trust regions, slack restoration, coincident-point handling and continuous
-separation refinement. Then add comparison playback, price of realism and the
-course-method experiments.
+Done since: SCP on this surface-flight scenario, with comparison playback and the
+price of realism; see `phase4-status.md`. Still open: the course-method experiments.

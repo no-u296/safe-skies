@@ -14,25 +14,33 @@ coordinated trajectories, verify feasibility, and visualize the results.
   from the depot and 1,510 mapped buildings. Independent flights take off from
   separate nearby free-ground pads, follow fixed convex corridor chains around
   obstacles (or above sufficiently low roofs), and land at surface pads.
-- **Result so far:** all three independent QPs solve to optimality (total control
-  effort 89.1246 m²/s³) and pass continuous-time individual verification.
-  **Pairwise separation fails:** minima are 9.285 m, 1.946 m and 18.152 m against
-  the 10 m requirement. This is the conflict coordinated SCP must resolve.
-- **Not implemented yet:** coordinated SCP, price-of-realism numbers, the
-  course-method comparison (barrier + gradient/Newton) and the experiment sweeps.
+- **Easy problem (independent QPs):** all three solve to optimality (total control
+  effort 89.1246 m²/s³) and pass continuous-time verification, but **violate the
+  10 m separation** (minima 9.285 m, 1.946 m, 18.152 m).
+- **Hard problem (coordinated SCP), done:** sequential convex programming with an
+  inner-approximation separation linearization, slack, trust region and exact
+  between-knot refinement, plus a staggered-launch search when shared corridors
+  force a conflict. Result: **verified jointly feasible** (all pairs ≥ 10 m, drone 3
+  launches 16 s later), J = 88.8259, **price of realism +0.025 %**.
+- **Experiments:** fleet size, separation and horizon sweeps. The price of realism
+  ranges from about 0 % to +14.8 % (D_safe = 20 m) and +5.3 % (300 s horizon).
+  See [phase 4](docs/phase4-status.md).
+- **Not implemented yet:** the course-method comparison for the easy problem
+  (barrier + gradient/Newton), and N = 5.
 - **Viewer:** a local browser editor supports right-click height editing,
-  multiple selections, bulk changes and re-optimization. Of the 1,510 buildings,
+  multiple selections, bulk changes and re-optimization, with a coordinated vs
+  independent toggle and conflict markers. Of the 1,510 buildings,
   728 heights are recorded, 591 use levels × 3 m, and 191 remain editable
   assumptions (20 m initially).
 - **Regression example:** the earlier two-drone overhead scenario is kept.
-- **Reproduction check (7 Nov 2026, Python 3.14):** a fresh `.venv` built with
-  `scripts/setup.sh`, the data in this repository, 25 passing tests, Ruff, the
-  Node viewer test, and both solves reproduce every number above and in `docs/`.
+- **Checks (7 Nov 2026, Python 3.14):** 30 passing tests, Ruff and the Node viewer
+  test; every number above and in `docs/` comes from the tracked data.
 
 ## Read first
 
 - [Implementation plan](docs/implementation-plan.md): phases, decisions, acceptance checks, and visualization.
-- [Current corridor/editor results](docs/phase3-status.md): longer routes, surface endpoints, height editing and reproduction.
+- [Coordinated flights (hard problem)](docs/phase4-status.md): SCP formulation, re-timing, results and experiments.
+- [Corridor/editor results](docs/phase3-status.md): longer routes, surface endpoints, height editing and reproduction.
 - [Independent solver results](docs/phase2-status.md): overhead regression scenario, formulation and verification.
 - [Phase 1 results](docs/phase1-status.md): data inspection and the small proposed instance.
 - [Master context](master.md): original handoff and working formulation.
@@ -46,9 +54,11 @@ tracked in Git, so no download is needed. From the repository root:
 ```bash
 bash scripts/setup.sh             # creates .venv, installs, checks both solvers, lint
 source .venv/bin/activate
-python -m pytest -q               # 25 tests
-python scripts/solve_corridors.py # main scenario, ~15–20 s
-python scripts/viewer.py          # interactive editor at http://127.0.0.1:8765
+python -m pytest -q                 # 30 tests, about 1 minute
+python scripts/solve_corridors.py   # easy problem: independent QPs, ~15–20 s
+python scripts/solve_coordinated.py # hard problem: SCP + verification, ~1.5 min
+python scripts/run_experiments.py   # sweeps -> outputs/experiments/, ~5 min
+python scripts/viewer.py            # interactive editor at http://127.0.0.1:8765
 ```
 
 On Windows, create and activate a venv, run `python -m pip install -e '.[dev,viz]'`,
@@ -63,7 +73,8 @@ bounds. Record installed versions when running experiments.
 
 ```text
 src/safe_skies/       data, osm, geometry (input) · planning (corridors, pads, heights) ·
-                      solvers (per-drone QP) · verification (exact checks) · experiments ·
+                      solvers (per-drone QP) · scp (coordinated solve) ·
+                      verification (exact checks) · experiments ·
                       viewer, visualization, preview · overhead (earlier regression scenario)
 scripts/              Setup, data preparation and experiment entry points
 configs/              Editable scenario assumptions: dla5-urban (main, 3 stops, 240 s),
