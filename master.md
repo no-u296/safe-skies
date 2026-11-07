@@ -5,7 +5,12 @@
 **Team:** Amogh Gurudatta · Surya Kiran Basava · Varshini Praveen · Varshini Balaji
 **Status:** Part 1 (proposal and motivation presentation) is **done**. The team is now starting Part 2.
 
-**Current implementation (5 November 2026):** read `docs/phase3-status.md` first.
+**Current implementation (7 November 2026):** read `README.md` and `docs/phase3-status.md` first.
+All datasets are tracked in `data/`; `bash scripts/setup.sh` builds the environment (Python 3.11+,
+tested on 3.14) and the results below were reproduced from a fresh checkout. The instance ID of the
+small DLA5 instance is now `dla5-n2-87ff14688b` (content hash; it was `dla5-n2-738bfaccc9`).
+The dated update blocks that follow are historical; machine-specific paths in them no longer apply.
+Implementation status as of 5 November 2026:
 The main scenario uses three real DLA5 dropoffs 1.09–1.64 km away and 1,510
 buildings (728 explicit heights, 591 levels × 3 m, 191 editable unknowns).
 Independent QPs model separated nearby surface pads, takeoff, connected convex
@@ -20,7 +25,7 @@ Updates below record earlier milestones.
 **Setup update (31 October 2026):** see `docs/implementation-plan.md` for the
 implementation phases. This is a course repo: direct commits/pushes to `main`,
 without PRs. The existing route files were located in
-`/mnt/New_Volume/courses/opti/project/`: actual counts are 6,112 training + 3,052
+a local folder (now imported into `data/raw/amazon/`): actual counts are 6,112 training + 3,052
 evaluation = **9,164**, not 9,184. The missing 20 evaluation records are unresolved;
 full-dataset counts elsewhere below describe the published dataset or earlier
 team reports. Independent local source copies, compressed merge, and manifest are under
@@ -33,7 +38,7 @@ Disk space is cleared.
 **Phase 1 update (2 November 2026):** implemented route shortlisting, metric
 projection, footprint reconstruction (including multipolygon holes), explicit
 height provenance, and offline HTML/PNG previews. Proposed instance:
-`dla5-n2-738bfaccc9`, two stops 299.76 m and 335.22 m from DLA5. This is a data
+`dla5-n2-87ff14688b` (then `dla5-n2-738bfaccc9`), two stops 299.76 m and 335.22 m from DLA5. This is a data
 instance, not a flight solution. The separate setup cache yields 4,501 footprints
 (4,410 explicit heights, 13 levels-based, 78 unknown); matching DLA5 buildings
 still need downloading. Nine tests and lint pass. See `docs/phase1-status.md`.

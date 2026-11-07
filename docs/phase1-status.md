@@ -1,5 +1,9 @@
 # Phase 1: data inspection and proposed instance
 
+**7 November 2026:** the instance ID is now `dla5-n2-87ff14688b` (a content hash that no longer
+includes the source file's local path; the same selection was `dla5-n2-738bfaccc9` earlier). All
+data is tracked in Git and the measurements below were reproduced on a fresh checkout.
+
 **5 November 2026:** see `phase3-status.md` for the new 1,510-building,
 three-stop main scenario, surface flights and live height editor. This file
 retains the original small-instance audit.
@@ -26,7 +30,7 @@ data-selection assumptions, not sourced drone performance specifications.
 
 | Field | Proposed value |
 | --- | --- |
-| Instance ID | `dla5-n2-738bfaccc9` |
+| Instance ID | `dla5-n2-87ff14688b` |
 | Station | DLA5 |
 | Route | `RouteID_168613ad-a0f2-45f8-92d4-3b49af746dfc` |
 | Drone/stop count | 2 |
@@ -34,14 +38,16 @@ data-selection assumptions, not sourced drone performance specifications.
 | Coordinate system | UTM zone 11N, EPSG:32611, translated to depot origin |
 | Padded OSM bbox (south, west, north, east) | 33.9356037145, -117.3001019714, 33.9426715230, -117.2921343251 |
 
-The source is the verified 9,164-route local merge. This is a provisional
+The source is the verified 9,164-route local merge (`data/raw/amazon/merged_route_data.json.gz`). This is a provisional
 small-instance choice; endpoints, launch policy, height assumptions, physical
 limits, horizon, separation, and corridors still need agreement before solving.
 
 ## Cached geometry sample
 
-The setup cache near central LA is geographically separate from DLA5. It is
-processed independently and is never overlaid on the proposed delivery instance.
+The optional setup sample near central LA (`raw/osm/sample-la/`, no longer fetched by
+`setup.sh` and not tracked) is geographically separate from DLA5. It is processed
+independently and is never overlaid on the proposed delivery instance. The counts below
+describe that earlier sample; fetch it with the command in `data/README.md` to reproduce them.
 
 | Measurement | Result |
 | --- | ---: |
@@ -88,7 +94,7 @@ Until then, the delivery-location preview explicitly says building data pending.
 
 ## Validation and remaining work
 
-Eleven offline tests pass: metric coordinates and inverse transform; duplicate-stop
+Eleven offline tests passed at this phase (25 tests across the project now): metric coordinates and inverse transform; duplicate-stop
 handling; repeatable instance IDs; height units/invalid tags; unknown heights;
 segmented multipolygons with holes and member deduplication; open-way rejection;
 Overpass fallback after network failure; incomplete-response rejection.
@@ -102,7 +108,7 @@ The matching DLA5 download succeeded. Verified from the local processed
 
 | Measurement | Result |
 | --- | --- |
-| Instance | `dla5-n2-738bfaccc9` |
+| Instance | `dla5-n2-87ff14688b` |
 | OSM elements / footprints | 65 / 64 |
 | Matching area coverage | true |
 | Explicit heights / unknown heights | 27 / 37 |
@@ -110,14 +116,14 @@ The matching DLA5 download succeeded. Verified from the local processed
 | Excluded point-only building | `node/5292754078` |
 | Depot overlap | `way/547791516` |
 | Stop 1 / Stop 2 overlaps | none / none |
-| OSM SHA-256 | `aa7d6adf4cd9f32e2fab6a5b912dbac8b613cf4d356fc2a423fab80eb54c3d15` |
+| OSM SHA-256 (retrieved 7 Nov 2026) | `ced92521ff8a0099b5ecf751bbd1ff28d3bd3364f06cce48b69d59dd666e87e2` |
 
 Unknown heights remain null. The previous download failure is resolved; no
 repeat download is needed unless the cache is missing or invalid. The LA sample
 is separate and its height coverage must not be substituted for DLA5 coverage.
 
-Next chat: read `master.md`, `docs/implementation-plan.md`, this status file,
-and `data/processed/dla5-n2-738bfaccc9/{summary,instance}.json`. Start Phase 2
+Historical handoff (superseded by `phase3-status.md`): read `master.md`, `docs/implementation-plan.md`, this status file,
+and `data/processed/dla5-n2-87ff14688b/{summary,instance}.json`. Start Phase 2
 preparation by inspecting the depot building height/geometry, defining hover
 endpoints and separated launch positions, and choosing an explicit scenario
 policy for the 37 unknown heights. The depot is inside a mapped footprint;
@@ -127,8 +133,5 @@ a convex overhead corridor and implementing the independent QP. These values
 remain undecided. Continue with SCP, independent verification and visualization
 after the independent solver. No trajectory solver has been implemented yet.
 
-This turn updates documentation only, as requested for a new-chat handoff.
-The last reported checks were eleven offline tests and Ruff passing; no solver
-checks or new tests were run for this documentation-only update.
 
 For current setup and the GitHub workflow, see the [README](../README.md).

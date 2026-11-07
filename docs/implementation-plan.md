@@ -1,5 +1,19 @@
 # Safe Skies implementation plan
 
+## Implementation update — 7 November 2026
+
+The repository now runs from a fresh checkout: datasets are tracked in Git (`data/`), and
+`bash scripts/setup.sh` builds the environment (Python 3.11 or newer; verified on 3.14,
+exact versions in `requirements-lock.txt`). A fresh-venv run reproduced the (then) 23 passing
+tests, Ruff, the Node viewer test, the main corridor solve (effort 89.1246 m²/s³, pair
+minima 9.285 / 1.946 / 18.152 m) and the overhead regression (effort 11.277, minimum
+9.9225 m). Unused dependencies (`pydantic`, `pyyaml`, `requests`, `streamlit`) were
+removed. Instance IDs now hash only instance content, so `dla5-n2-87ff14688b` replaces
+`dla5-n2-738bfaccc9` for the same selection. Phase status: Phases 0–3 and the
+corridor/verification/viewer parts of Phases 5–6 are done; **Phase 4 (coordinated SCP)
+is next**, then the course-method comparison and Phase 7 experiments.
+The sections below are historical unless they say otherwise.
+
 ## Implementation update — 5 November 2026
 
 The main demo now uses `dla5-urban-n3`: three real stops 1.09–1.64 km away,
@@ -44,7 +58,7 @@ the update above and `phase2-status.md` describe current implementation status.
 
 Prepared 31 October 2026. Status: proposed technical approach, with repository
 setup started. Numerical/model choices below require team agreement before
-becoming experiment defaults. Read with `master.md` and the Part 1 proposal PDF.
+becoming experiment defaults. Read with `master.md` and the Part 1 proposal deck (slides, kept outside this repository).
 
 Setup verified on 31 October 2026 after the user ran `scripts/setup.sh`:
 libraries installed; OSQP and Clarabel both solved the known QP with objective 5;
@@ -89,13 +103,13 @@ Minimum complete demonstration:
 
 ## 2. Review of the proposal
 
-The PDF and master agree on datasets, double-integrator dynamics, independent
+The proposal deck and master agree on datasets, double-integrator dynamics, independent
 versus coordinated flight, SCP, and price of realism. These refinements are
 necessary when translating that proposal to code:
 
 | Issue | Implementation consequence |
 | --- | --- |
-| The PDF calls the easy model a QP | Use componentwise bounds and an infinity-norm trust region for the QP baseline. Euclidean speed/acceleration bounds produce an SOCP; document and optionally compare that variant. |
+| The proposal deck calls the easy model a QP | Use componentwise bounds and an infinity-norm trust region for the QP baseline. Euclidean speed/acceleration bounds produce an SOCP; document and optionally compare that variant. |
 | Squared acceleration is described as battery cost | Report control effort or an energy proxy. Do not report Wh, battery percentage, or physical energy savings without a calibrated power model. |
 | Free space is described as a convex corridor | A union of free-space cells is generally non-convex. Fix a time-indexed sequence of convex polytopes before optimization; do not optimize cell choice inside the easy QP. |
 | All drones launch from one point | Specify a launch policy that actually permits separation, including launch/arrival occupancy and activation times. |
@@ -111,12 +125,12 @@ acceleration. Alternatively use the SOCP variant with the physical norm cap.
 
 | Layer | Proposed tools | Responsibility |
 | --- | --- | --- |
-| Runtime | Python 3.11/3.12; isolated virtual environment | One language for data, optimization, checks, and viewer |
+| Runtime | Python 3.11+ (tested on 3.14); isolated virtual environment | One language for data, optimization, checks, and viewer |
 | Numerics | NumPy, SciPy | Dynamics matrices, numerical methods, polynomial checks |
-| Convex modeling | CVXPY, OSQP; Clarabel for SOCP | Reference solves and SCP subproblems |
+| Convex modeling | CVXPY with Clarabel (default) or OSQP | Reference solves and SCP subproblems |
 | Geometry | Shapely, pyproj | Building geometry and a local metric CRS |
-| Data/config | requests, Pydantic, YAML, JSON | Cached OSM access, validated instances, explicit parameters |
-| Visualization | Plotly with a small Streamlit app | Local interactive 3D playback and diagnostics |
+| Data/config | Standard-library urllib and JSON | Cached OSM access, validated instances, explicit parameters (Pydantic/YAML were dropped as unused) |
+| Visualization | Plotly served by a local HTTP viewer (replaced the planned Streamlit app) | Local interactive 3D playback, height editing and diagnostics |
 | Report plots | Matplotlib; Plotly HTML exports | Presentation/report figures and a portable interactive artifact |
 | Development | pytest, Ruff | Numerical checks and basic lint when useful |
 
@@ -125,8 +139,10 @@ than another required dependency. Requests must handle retries, timeouts, and
 cache hits. A browser map/tile service is unnecessary for the first viewer:
 render the cached building geometry directly, keeping the demo usable offline.
 
-Planned package modules: `data`, `geometry`, `models`, `solvers`, `verification`,
-`experiments`, and `visualization`. Add them as needed, not as empty frameworks.
+Package modules as built: `data`, `osm`, `geometry`, `planning`, `overhead` (the earlier
+overhead scenario, formerly `models`), `solvers`, `verification`, `experiments`, `viewer`,
+`visualization` and `preview`. `solvers.build_drone_qp` and `verification.pairwise_separation`
+are the shared pieces for the coordinated SCP solve (a future `scp` module). Add them as needed, not as empty frameworks.
 The viewer consumes saved results; it must not re-solve on every playback update.
 
 ## 4. Decisions before the first real solve
@@ -156,7 +172,7 @@ explicitly rather than silently relaxing constraints.
 ### Phase 0 — Install libraries and prepare the datasets
 
 - Keep package metadata, ignored data/output directories, and setup instructions.
-  Preserve the uploaded PDF and existing master context.
+  Preserve the existing master context.
 - Create a local environment, install dependencies, and verify both solver
   backends against a known tiny QP. Record installed versions with experiments.
 - Import the existing Amazon route files, verify counts, and save a merged file.
@@ -278,7 +294,7 @@ and earlier as each component lands.
 Build the viewer incrementally: Phase 1 map preview, Phase 3 trajectories, Phase
 4 baseline/coordinated comparison, and finally full playback and diagnostics.
 
-The local Streamlit app loads a saved run and provides:
+The local viewer (a Python HTTP server with a Plotly page; Streamlit was not used) provides, or should provide:
 
 - Rotatable 3D extruded buildings, colored drone paths, depot pads, destinations,
   and optional transparent corridors/safety spheres.
@@ -297,7 +313,7 @@ The local Streamlit app loads a saved run and provides:
 
 No need for a custom React/WebGL frontend initially. If performance or visual
 requirements exceed this viewer, reuse the same saved-run contract in a later
-frontend. GitHub Pages can serve static exports; Streamlit requires a Python
+frontend. GitHub Pages can serve static exports; the viewer requires a Python
 host. Viewer controls must distinguish changing the view from requesting a new
 solve, with cached results as the default presentation path.
 

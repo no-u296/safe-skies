@@ -93,6 +93,9 @@ installed versions are recorded per run in `metrics.json`.
 
 ## Reproduce and inspect
 
+Reproduced on 7 November 2026 from a fresh `.venv` (Python 3.14): total effort 11.277029,
+continuous minimum 9.922468 m at 8.8785 s, as recorded above. Instance ID is `dla5-n2-87ff14688b`.
+
 ```bash
 .venv/bin/python scripts/solve_independent.py
 .venv/bin/python -m pytest -q
@@ -118,7 +121,7 @@ so an infeasible solve cannot leave a previous successful trajectory in place.
 Individual and joint feasibility remain separate fields. A failed separation
 check is expected in the independent baseline and does not invalidate its QPs.
 
-All 17 tests and Ruff pass. Validation includes an analytical minimum-effort discrete double-integrator
+All 17 tests (at that stage; 25 across the project now) and Ruff passed. Validation includes an analytical minimum-effort discrete double-integrator
 case, an infeasible speed/horizon case, state corruption/nonfinite rejection,
 an interior-arc corridor failure, linear and accelerating continuous collision
 cases, a two-drone solve whose knots are separated but whose arcs collide, and
@@ -134,4 +137,5 @@ and saved iteration history. Verify continuous separation after solving and add
 constraints at violating interior times (or refine with a stated budget).
 Only report a coordinated success after independent verification passes, then
 compute the effort increase and add the comparison to playback. Course-method
-comparisons, Streamlit, larger fleets and experiment sweeps follow afterward.
+comparisons, larger fleets and experiment sweeps follow afterward. (The planned Streamlit
+frontend was replaced by the local HTTP viewer; see `phase3-status.md`.)

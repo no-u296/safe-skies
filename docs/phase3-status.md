@@ -8,8 +8,9 @@ hover-only overhead example remains a regression; it is no longer the main demo.
 Expanded DLA5 cache bbox (south/west/north/east):
 `33.932, -117.307, 33.952, -117.282`. The 1,511 raw elements reconstruct into
 1,510 footprints: 728 explicit heights, 591 levels × 3 m, and 191 unknown.
-Raw cache SHA-256:
-`a6450be2a72f9ab95463d7538ee13d47c09b818d33baa1b92e5bb6bfd9107c36`.
+Raw cache SHA-256 (retrieved 7 November 2026):
+`0fd6297767365cbde28acd1042acb76135a7eb5fcb1430a037b69231fbbc469c`; the 5 November
+retrieval had a different checksum with the same element count (Overpass is live).
 Source unknown heights remain null; scenario assumptions/overrides are separate.
 
 All selected stops come from the original real route
@@ -34,8 +35,8 @@ Intersection counts refer to direct ground-plane lines, not optimized 3D collisi
 
 Open **http://127.0.0.1:8765** in a browser. The backend serves installed Plotly
 assets locally and needs no network once inputs are cached. Opening HTML as
-source does not execute the Python backend. Initial planning typically takes
-30–45 seconds on this machine.
+source does not execute the Python backend. Initial planning takes
+about 15–45 seconds depending on the machine.
 
 - Right-click an orange building in the top view or a hovered building in 3D.
   Queue an individual height. Shift-click/right-click selects multiple buildings.
@@ -126,12 +127,15 @@ multi-drone feasibility. The viewer exposes this distinction.
 
 ## Reproduction and validation
 
+Verified on 7 November 2026 on Python 3.14 from a fresh `.venv` (`bash scripts/setup.sh`).
+The data is tracked in Git, so no download is needed:
+
 ```bash
-# CLI solve plus saved overview/diagnostic figures:
-.venv/bin/python scripts/solve_corridors.py
-.venv/bin/python -m pytest -q
+.venv/bin/python scripts/solve_corridors.py   # ~15-20 s; CLI solve plus saved figures
+.venv/bin/python -m pytest -q                 # 25 passed
 node tests/check_viewer_ui.cjs
 .venv/bin/python -m ruff check src scripts tests
+.venv/bin/python scripts/viewer.py            # then open http://127.0.0.1:8765
 ```
 
 The CLI writes to `outputs/corridors/dla5-urban-n3/`; the editor writes its run
@@ -140,28 +144,21 @@ modeled heights/overrides, corridor halfspaces/assignments, guide paths,
 trajectory arrays, software versions, input-geometry hash, metrics and checks.
 Failed runs remove stale trajectory arrays and retain failure metadata.
 
-23 Python tests pass, including actual HTTP bulk-edit/re-solve requests,
+The reproduced run matches the table above exactly: statuses optimal ×3, total effort
+89.1246111624072, pair minima 9.285433 / 1.946176 / 18.152267 m, joint feasibility failing.
+The live viewer was also exercised over HTTP: the initial solve completes, an override on a
+recorded-height building is rejected with a 400, and a bulk edit of all 191 unknown
+heights to 25 m re-solves successfully (unchanged path, since those constraints are inactive).
+
+25 Python tests pass, including actual HTTP bulk-edit/re-solve requests,
 persistence, protected-height rejection and removal of old results. Node tests
 exercise right-click hit selection, multiselection, atomic bulk validation,
 restart and failure state with DOM/canvas stubs. Ruff and JS syntax checks pass.
-The overview PNG has been visually inspected. Full browser/WebGL interaction
-is not yet manually verified: the available browser could not reach the sandbox's
-local server, although same-process HTTP tests passed.
+The overview and diagnostics PNGs have been visually inspected. Full browser/WebGL
+interaction (real right-click on the 3D scene) is not yet manually verified.
 
-On another checkout, first import Amazon data and run the original Phase 1
-preparation, then fetch and prepare the expanded data:
-
-```bash
-.venv/bin/python scripts/fetch_osm.py \
-  --bbox 33.932 -117.307 33.952 -117.282 \
-  --output data/raw/osm/dla5-expanded --timeout 90
-.venv/bin/python scripts/prepare_corridor_instance.py
-.venv/bin/python scripts/viewer.py
-```
-
-On a fresh checkout, prepare the caches before starting the viewer. Git tracks
-the preparation scripts and scenario configs. Raw data, processed instances,
-height overrides and outputs are ignored.
+To rebuild the inputs from sources instead of using the tracked data, see
+[data/README.md](../data/README.md) and the "Rebuilding the data" section of the README.
 
 Next: SCP on this surface-flight scenario with unchanged comparison constraints,
 trust regions, slack restoration, coincident-point handling and continuous
