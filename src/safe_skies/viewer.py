@@ -10,7 +10,12 @@ from plotly.offline import get_plotlyjs
 from shapely.geometry import shape
 from shapely.ops import triangulate
 
-from safe_skies.experiments import load_inputs, run_corridor_experiment, write_json
+from safe_skies.experiments import (
+    load_inputs,
+    run_coordinated_experiment,
+    run_corridor_experiment,
+    write_json,
+)
 from safe_skies.planning import model_heights
 
 
@@ -43,6 +48,43 @@ def building_meshes(buildings):
                     triangle([(*a, 0), (*b, 0), (*b, height)])
                     triangle([(*a, 0), (*b, height), (*a, height)])
     return groups
+
+
+def as_lists(trajectory):
+    return {k: v.tolist() for k, v in trajectory.items()}
+
+
+def solve_for_viewer(instance, buildings, config, overrides, output):
+    """Coordinated run for the viewer, falling back to the independent run if it fails.
+
+    `result.trajectory/verification/corridors` hold what is shown by default (coordinated
+    when verified); `result.modes` holds both solutions for the independent/coordinated toggle.
+    """
+    try:
+        run = run_coordinated_experiment(instance, buildings, config, overrides, output/"run")
+    except Exception as error:
+        result = run_corridor_experiment(instance, buildings, config, overrides,
+                                         output/"run-independent")
+        result["coordination_error"] = str(error)
+        result["modes"] = {"independent": {"trajectory": result["trajectory"],
+                                           "verification": result["verification"],
+                                           "corridors": result["corridors"]}}
+        return result
+    original = run["result"]["candidates"]
+    modes = {"independent": {"trajectory": as_lists(run["baseline"]),
+                             "verification": run["verification"]["independent"],
+                             "corridors": json_corridors(output/"run"/"corridors-original.json")},
+             "coordinated": {"trajectory": as_lists(run["result"]["trajectory"]),
+                             "verification": run["verification"]["coordinated"],
+                             "corridors": run["corridors"]}}
+    return {"scenario": run["scenario"], "buildings": run["buildings"],
+            "corridors": run["corridors"], "trajectory": modes["coordinated"]["trajectory"],
+            "verification": modes["coordinated"]["verification"], "metrics": run["metrics"],
+            "modes": modes, "candidates": original}
+
+
+def json_corridors(path):
+    return json.loads(Path(path).read_text())
 
 
 class Editor:
@@ -82,7 +124,7 @@ class Editor:
 
     def _solve(self, config, overrides):
         try:
-            result = run_corridor_experiment(self.instance, self.buildings, config, overrides, self.output/"run")
+            result = solve_for_viewer(self.instance, self.buildings, config, overrides, self.output)
             with self.lock:
                 self.result, self.status = result, "complete"
         except Exception as error:

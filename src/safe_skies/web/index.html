@@ -6,7 +6,7 @@
 <body><header><div><span class="eyebrow">SAFE SKIES / OPTIMIZATION COURSE</span><h1>Flight laboratory</h1>
 <p>Real buildings. Editable assumptions. Surface-to-surface flight.</p></div><div id="status" role="status">Loading scenario…</div></header>
 <main><section class="stage"><div class="toolbar"><label><input type="checkbox" id="corridors" checked> Flight corridors</label>
-<label><input type="checkbox" id="guides"> Guide paths</label><label><input type="checkbox" id="heightScale" checked> Height ×6 (display)</label><span id="scenarioLabel"></span></div>
+<label><input type="checkbox" id="guides"> Guide paths</label><label><input type="checkbox" id="heightScale" checked> Height ×6 (display)</label><label>Show <select id="mode" aria-label="Solution shown"><option value="coordinated">Coordinated (SCP)</option><option value="independent">Independent baseline</option></select></label><span id="scenarioLabel"></span></div>
 <div id="scene" aria-label="Interactive 3D building and flight scene"></div>
 <div class="playback"><button id="play" disabled>Play</button><input id="time" aria-label="Simulation time" type="range" min="0" max="240" step="0.1" value="0"><output id="clock">0.0 s</output><span id="phase"></span></div>
 <div class="maphead"><h2>Building editor · top view</h2><span>Right-click to edit · Shift-click for multiple · Wheel to zoom · Drag to pan · Double-click to fit</span></div>
@@ -25,4 +25,4 @@
 <button id="optimize" class="primary">Apply edits &amp; optimize</button><p id="editMessage" role="alert"></p></section>
 <section><h2>Verification</h2><div id="verification">Waiting for the optimizer.</div></section>
 <section><h2>Launch & delivery surfaces</h2><div id="pads">Ground pads are preferred; terraces are the last resort.</div></section>
-<section><h2>What changes?</h2><p>Applying edits stops playback, rebuilds obstacle-free corridors, solves each flight again and checks its continuous motion. If planning or optimization fails, no old flight is shown as current.</p><p>This is the independent baseline. Pairwise conflicts are reported; coordinated SCP is the next stage.</p></section></aside></main></body></html>
+<section><h2>What changes?</h2><p>Applying edits stops playback, rebuilds obstacle-free corridors, solves each flight again and checks its continuous motion. If planning or optimization fails, no old flight is shown as current.</p><p>Each solve runs the independent baseline, then coordinated SCP (with a staggered launch if the shared corridors require it), and verifies both. Use <em>Show</em> to compare them; red ✕ marks a separation conflict.</p></section></aside></main></body></html>

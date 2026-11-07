@@ -64,5 +64,24 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  await vm.runInContext('loadState()',context);
  assert.equal(element('play').disabled,true);
  assert.match(element('verification').children[0].textContent,/No safe corridor/);
- console.log('Viewer UI handlers passed: right-click, multiselect, bulk edits, validation, restart and failure state.');
+ // Coordinated result: default view is SCP (verified); the toggle shows the baseline's conflict.
+ const coordinated=structuredClone(base);
+ const conflict={...base.result.verification,joint_feasible:false,pairwise_minima:[{drones:[0,0],minimum_distance_m:2,time_s:75}]};
+ coordinated.result.modes={independent:{trajectory:base.result.trajectory,verification:conflict,corridors:base.result.corridors},
+  coordinated:{trajectory:base.result.trajectory,verification:base.result.verification,corridors:base.result.corridors}};
+ coordinated.result.metrics={wall_time_s:1,status:'verified_coordinated',price_of_realism_pct:0.5,objective_independent_same_timing:1,objective_coordinated:1.005,selected_timing:'delay drone 1 by 4 s',launch_delay_s:[4]};
+ current={...coordinated,revision:3};element('mode').value='coordinated';
+ await vm.runInContext('loadState()',context);
+ const lines=()=>element('verification').children.map(c=>c.textContent).join('\n');
+ assert.match(element('status').textContent,/Coordinated flights/);
+ assert.equal(element('mode').disabled,false);
+ assert.match(lines(),/Showing: coordinated/);
+ assert.match(lines(),/VERIFIED/);
+ assert.match(lines(),/Price of realism: 0\.500 %/);
+ assert.match(lines(),/launch delays 4 s/);
+ element('mode').value='independent';element('mode').onchange();
+ assert.match(lines(),/Showing: independent baseline/);
+ assert.match(lines(),/conflicts marked/);
+ assert.equal(vm.runInContext('conflicts().length',context),1);
+ console.log('Viewer UI handlers passed: right-click, multiselect, bulk edits, validation, restart, failure state and coordinated/independent toggle.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

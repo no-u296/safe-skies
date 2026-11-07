@@ -26,7 +26,7 @@ def test_editor_http_edits_reoptimization_and_validation(tmp_path):
             return json.load(response)
 
     def wait_complete():
-        deadline = time.monotonic()+25
+        deadline = time.monotonic()+180
         while time.monotonic() < deadline:
             try:
                 status = get("/api/status")
@@ -64,6 +64,10 @@ def test_editor_http_edits_reoptimization_and_validation(tmp_path):
         edited = wait_complete()
         assert edited["revision"] == original["revision"]+1
         assert edited["result"]["verification"]["independent_feasible"]
+        modes = edited["result"]["modes"]
+        assert set(modes) == {"independent", "coordinated"}, edited["result"].get("coordination_error")
+        assert modes["coordinated"]["verification"]["joint_feasible"]
+        assert edited["result"]["metrics"]["price_of_realism_pct"] is not None
         assert edited["overrides"] == overrides
         assert json.loads((tmp_path/"height-overrides.json").read_text()) == overrides
         for f in edited["buildings"]["features"]:

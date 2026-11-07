@@ -11,6 +11,10 @@ const editable = id=>state?.buildings.features.find(f=>featureId(f)===id)?.prope
 const feature = id=>state?.buildings.features.find(f=>featureId(f)===id);
 const applied = ()=>state?.overrides||{};
 const has = (o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+let viewMode='coordinated';
+// The solution currently on screen: coordinated (SCP) or the independent baseline.
+function shown(){const r=state?.result;if(!r)return null;return r.modes?.[viewMode]||r.modes?.independent||{trajectory:r.trajectory,verification:r.verification,corridors:r.corridors};}
+function conflicts(){const s=shown();if(!s)return [];return s.verification.pairwise_minima.filter(p=>p.minimum_distance_m<state.config.separation_m-1e-4);}
 function heightFor(id){return has(draft,id)?draft[id]:state.config.unknown_height_m;}
 function sameOverrides(a,b){const keys=new Set([...Object.keys(a),...Object.keys(b)]);return [...keys].every(k=>a[k]===b[k]);}
 function message(text){$('editMessage').textContent=text;}
@@ -61,7 +65,7 @@ $('optimize').onclick=async()=>{
 };
 function sample(t){
  const r=state?.result;if(!r)return [];
- const a=r.trajectory,dt=r.scenario.dt_s,k=Math.min(Math.floor(t/dt),a.time_s.length-2),tau=t-a.time_s[k];
+ const a=shown().trajectory,dt=r.scenario.dt_s,k=Math.min(Math.floor(t/dt),a.time_s.length-2),tau=t-a.time_s[k];
  return a.position_m.map((p,i)=>p[k].map((value,j)=>value+tau*a.velocity_m_s[i][k][j]+0.5*tau*tau*a.acceleration_m_s2[i][k][j]));
 }
 function updateTime(){
@@ -69,7 +73,7 @@ function updateTime(){
  const t=Number($('time').value),positions=sample(t);
  $('clock').textContent=`${t.toFixed(1)} s`;
  const k=Math.min(Math.floor(t/state.result.scenario.dt_s),state.config.intervals-1);
- const c=state.result.corridors;
+ const c=shown().corridors;
  $('phase').textContent=c.drone_cells.map((cells,i)=>`D${i+1}: ${cells[c.interval_cell_ids[i][k]].phase}`).join(' · ');
  if(markerIndex>=0)Plotly.restyle('scene',{x:[positions.map(p=>p[0])],y:[positions.map(p=>p[1])],z:[positions.map(p=>p[2])]},[markerIndex]);
  drawMap();
@@ -103,14 +107,17 @@ async function renderScene(){
  for(const [key,mesh] of Object.entries(state.meshes))traces.push({type:'mesh3d',...mesh,color:palette[key],opacity:0.92,name:key==='recorded'?'OSM / levels × 3 m':key==='unknown'?'Unknown-height assumption':'Manual height',hovertemplate:'%{customdata}<extra>'+key+'</extra>',flatshading:true});
  const r=state.result;
  if(r){
-  if($('corridors').checked)r.corridors.drone_cells.forEach((cells,i)=>traces.push({type:'mesh3d',...cellMesh(cells),color:colors[i],opacity:0.12,hoverinfo:'skip',name:`D${i+1} corridor`,showlegend:false}));
-  r.trajectory.position_m.forEach((p,i)=>traces.push({type:'scatter3d',x:p.map(v=>v[0]),y:p.map(v=>v[1]),z:p.map(v=>v[2]),mode:'lines',line:{color:colors[i],width:5},name:`Drone ${i+1} · ${state.instance.stops[i].stop_id}`}));
-  if($('guides').checked)r.corridors.guide_paths_xy_m.forEach((p,i)=>{
-   const z=r.corridors.drone_cells[i][1].z_min_m+state.config.transit_half_band_m;
+  const s=shown();
+  if($('corridors').checked)s.corridors.drone_cells.forEach((cells,i)=>traces.push({type:'mesh3d',...cellMesh(cells),color:colors[i],opacity:0.12,hoverinfo:'skip',name:`D${i+1} corridor`,showlegend:false}));
+  s.trajectory.position_m.forEach((p,i)=>traces.push({type:'scatter3d',x:p.map(v=>v[0]),y:p.map(v=>v[1]),z:p.map(v=>v[2]),mode:'lines',line:{color:colors[i],width:5},name:`Drone ${i+1} · ${state.instance.stops[i].stop_id}`}));
+  if($('guides').checked)s.corridors.guide_paths_xy_m.forEach((p,i)=>{
+   const z=s.corridors.drone_cells[i][1].z_min_m+state.config.transit_half_band_m;
    traces.push({type:'scatter3d',x:p.map(v=>v[0]),y:p.map(v=>v[1]),z:p.map(()=>z),mode:'lines',line:{color:colors[i],width:2,dash:'dash'},hoverinfo:'skip',showlegend:false});
   });
   const pads=[...r.scenario.start_pads,...r.scenario.landing_pads];
   traces.push({type:'scatter3d',x:pads.map(p=>p.position_m[0]),y:pads.map(p=>p.position_m[1]),z:pads.map(p=>p.position_m[2]),mode:'markers',marker:{size:4,symbol:'diamond',color:'#132d40'},text:pads.map(p=>p.surface),name:'Surface pads',hovertemplate:'%{text}<extra></extra>'});
+  const hits=conflicts().map(p=>{const q=sample(p.time_s);return q[p.drones[0]].map((v,j)=>(v+q[p.drones[1]][j])/2);});
+  if(hits.length)traces.push({type:'scatter3d',x:hits.map(h=>h[0]),y:hits.map(h=>h[1]),z:hits.map(h=>h[2]),mode:'markers',marker:{size:9,symbol:'x',color:'#c0392b'},text:conflicts().map(p=>`D${p.drones[0]+1}–D${p.drones[1]+1}: ${p.minimum_distance_m.toFixed(2)} m at ${p.time_s.toFixed(1)} s`),name:'Separation conflict',hovertemplate:'%{text}<extra></extra>'});
   const positions=sample(Number($('time').value));markerIndex=traces.length;
   traces.push({type:'scatter3d',x:positions.map(p=>p[0]),y:positions.map(p=>p[1]),z:positions.map(p=>p[2]),mode:'markers',marker:{size:5,color:colors.slice(0,positions.length)},showlegend:false,hoverinfo:'skip'});
  }else markerIndex=-1;
@@ -128,6 +135,7 @@ async function renderScene(){
  }
 }
 $('heightScale').onchange=()=>renderScene();
+$('mode').onchange=()=>{viewMode=$('mode').value;if(state?.result){updateTime();summaries();renderScene();drawMap();}};
 $('corridors').onchange=()=>{renderScene();drawMap();};$('guides').onchange=()=>{renderScene();drawMap();};
 function fitMap(){
  if(!state)return;
@@ -148,11 +156,13 @@ function drawMap(){
   for(const poly of polygons(f.geometry)){pathPolygon(poly);ctx.fill('evenodd');ctx.stroke();}
  }
  const r=state.result;if(!r)return;
- r.corridors.drone_cells.forEach((cells,i)=>{
+ const s=shown();
+ s.corridors.drone_cells.forEach((cells,i)=>{
   if($('corridors').checked)for(const c of cells){ctx.fillStyle=colors[i]+'17';ctx.strokeStyle=colors[i]+'65';ctx.lineWidth=0.6;pathPolygon(c.footprint.coordinates);ctx.fill();ctx.stroke();}
  });
- r.trajectory.position_m.forEach((points,i)=>{ctx.beginPath();ctx.strokeStyle=colors[i];ctx.lineWidth=1.8;points.forEach((p,k)=>{const [x,y]=screen(p);if(k)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.stroke();});
+ s.trajectory.position_m.forEach((points,i)=>{ctx.beginPath();ctx.strokeStyle=colors[i];ctx.lineWidth=1.8;points.forEach((p,k)=>{const [x,y]=screen(p);if(k)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.stroke();});
  for(const p of [...r.scenario.start_pads,...r.scenario.landing_pads]){const [x,y]=screen(p.position_m);ctx.fillStyle='#173147';ctx.fillRect(x-3,y-3,6,6);}
+ for(const p of conflicts()){const q=sample(p.time_s),[x,y]=screen(q[p.drones[0]].map((v,j)=>(v+q[p.drones[1]][j])/2));ctx.strokeStyle='#c0392b';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-7,y-7);ctx.lineTo(x+7,y+7);ctx.moveTo(x+7,y-7);ctx.lineTo(x-7,y+7);ctx.stroke();}
  sample(Number($('time').value)).forEach((p,i)=>{const [x,y]=screen(p);ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fillStyle=colors[i];ctx.fill();});
 }
 function insideRing(point,ring){let yes=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;}
@@ -173,14 +183,21 @@ function addText(parent,text,className){const p=document.createElement('div');p.
 function summaries(){
  const r=state.result,v=$('verification'),pads=$('pads');v.replaceChildren();pads.replaceChildren();
  if(!r){addText(v,state.status==='failed'?`Failed: ${state.error}`:'Planning corridors and optimizing…');return;}
- const report=r.verification;
+ const report=shown().verification,m=r.metrics;
+ const coordinated=!!r.modes?.coordinated;
+ addText(v,`Showing: ${coordinated&&viewMode==='coordinated'?'coordinated (SCP)':'independent baseline'}`);
+ if(coordinated){
+  addText(v,m.status==='verified_coordinated'?'Coordinated solution: VERIFIED':'Coordinated solution: FAILED',m.status==='verified_coordinated'?'pass':'fail');
+  if(m.price_of_realism_pct!=null)addText(v,`Price of realism: ${m.price_of_realism_pct.toFixed(3)} % (vs same-timing independent ${m.objective_independent_same_timing.toFixed(3)} → ${m.objective_coordinated.toFixed(3)} m²/s³)`);
+  addText(v,`Timing: ${m.selected_timing}${m.launch_delay_s.some(d=>d>0)?' · launch delays '+m.launch_delay_s.map(d=>d.toFixed(0)+' s').join(' / '):''}`);
+ }else if(r.coordination_error)addText(v,`Coordination failed: ${r.coordination_error}`,'fail');
  addText(v,'Individual continuous checks: '+(report.independent_feasible?'PASS':'FAIL'),report.independent_feasible?'pass':'fail');
- addText(v,'Pairwise separation: '+(report.joint_feasible?'PASS':'FAIL — independent baseline'),report.joint_feasible?'pass':'fail');
+ addText(v,'Pairwise separation: '+(report.joint_feasible?'PASS':'FAIL — conflicts marked ✕'),report.joint_feasible?'pass':'fail');
  addText(v,`Control effort: ${report.objective_recomputed.toFixed(3)} m²/s³`);
  addText(v,`Total build + solve + verify: ${r.metrics.wall_time_s.toFixed(1)} s`);
  for(const p of report.pairwise_minima)addText(v,`D${p.drones[0]+1}–D${p.drones[1]+1}: ${p.minimum_distance_m.toFixed(3)} m at ${p.time_s.toFixed(2)} s (requires ${state.config.separation_m} m)`);
  addText(v,'Verified under the saved height assumptions.');
- r.scenario.start_pads.forEach((p,i)=>{const goal=r.scenario.landing_pads[i];addText(pads,`Drone ${i+1}: ${state.instance.stops[i].stop_id} · ${(state.instance.stops[i].distance_m/1000).toFixed(2)} km`,'pad');addText(pads,`Launch: ${p.surface}, z=${p.position_m[2].toFixed(1)} m, offset ${p.offset_m.toFixed(1)} m`);addText(pads,`Delivery: ${goal.surface}, z=${goal.position_m[2].toFixed(1)} m, offset ${goal.offset_m.toFixed(1)} m`);addText(pads,`${r.corridors.drone_cells[i].length} certified convex regions`);});
+ r.scenario.start_pads.forEach((p,i)=>{const goal=r.scenario.landing_pads[i];addText(pads,`Drone ${i+1}: ${state.instance.stops[i].stop_id} · ${(state.instance.stops[i].distance_m/1000).toFixed(2)} km`,'pad');addText(pads,`Launch: ${p.surface}, z=${p.position_m[2].toFixed(1)} m, offset ${p.offset_m.toFixed(1)} m`);addText(pads,`Delivery: ${goal.surface}, z=${goal.position_m[2].toFixed(1)} m, offset ${goal.offset_m.toFixed(1)} m`);addText(pads,`${shown().corridors.drone_cells[i].length} certified convex regions`);});
 }
 async function loadState(){
  if(rendering)return;rendering=true;
@@ -192,7 +209,8 @@ async function loadState(){
   for(const id of ['setHeight','resetHeight','selectUnknown','clearSelection','addHeight','setBulk','resetAll','height','bulkHeight','delta','duration'])$(id).disabled=state.status==='running';
   const editableCount=state.buildings.features.filter(f=>f.properties.height_editable).length;
   $('scenarioLabel').textContent=`${state.instance.stops.length} drones · ${state.buildings.features.length} buildings · ${editableCount} editable`;
-  $('status').textContent=state.status==='complete'?'Independent flights optimized · checks below':state.status==='running'?'Rebuilding corridors & optimizing…':`Optimization failed: ${state.error||''}`;
+  $('mode').disabled=!state.result?.modes?.coordinated;if($('mode').disabled){viewMode='independent';$('mode').value='independent';}else{viewMode=$('mode').value;}
+  $('status').textContent=state.status==='complete'?(state.result?.modes?.coordinated?'Coordinated flights optimized · checks below':'Independent flights optimized · checks below'):state.status==='running'?'Rebuilding corridors & optimizing…':`Optimization failed: ${state.error||''}`;
   if(!old){fitMap();state._mapFitted=true;}
   updateSelection();summaries();await renderScene();drawMap();
  }catch(e){message(e.message);}finally{rendering=false;}
