@@ -184,6 +184,38 @@ def certify_cell(cell, obstacles, domain, vertical_margin, tolerance=1e-7):
     return True
 
 
+MIN_CELL_INTERVALS = 6
+
+
+def retime_launch(corridors, drone, delay_intervals):
+    """Return corridors where `drone` dwells `delay_intervals` longer in its takeoff cell.
+
+    The intervals are taken one at a time from its currently longest transit cells, so the
+    horizon is unchanged and every cell keeps at least MIN_CELL_INTERVALS. Cell geometry
+    (and therefore every obstacle certificate) is untouched: only timing changes.
+    """
+    if isinstance(delay_intervals, bool) or not isinstance(delay_intervals, (int, np.integer)) \
+            or delay_intervals < 0:
+        raise ValueError("Launch delay must be a nonnegative whole number of intervals")
+    if corridors.get("kind") != "fixed_convex_cell_chains":
+        raise ValueError("Launch re-timing needs a cell-chain corridor")
+    result = copy.deepcopy(corridors)
+    cells = result["drone_cells"][drone]
+    counts = np.bincount(result["interval_cell_ids"][drone], minlength=len(cells))
+    transit = [i for i, cell in enumerate(cells) if cell["phase"] == "transit"]
+    for _ in range(int(delay_intervals)):
+        donor = max(transit, key=lambda i: (counts[i], -i), default=None)
+        if donor is None or counts[donor] <= MIN_CELL_INTERVALS:
+            raise ValueError("Not enough transit intervals to delay this launch")
+        counts[donor] -= 1
+        counts[0] += 1
+    result["interval_cell_ids"][drone] = np.repeat(np.arange(len(cells)), counts).tolist()
+    delays = list(result.get("launch_delay_intervals", [0]*len(result["drone_cells"])))
+    delays[drone] += int(delay_intervals)
+    result["launch_delay_intervals"] = delays
+    return result
+
+
 def prepare_corridor_scenario(instance, buildings, config, overrides=None):
     cfg = copy.deepcopy(config)
     for key, value in cfg.items():
