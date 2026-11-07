@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from safe_skies.models import prepare_scenario
+from safe_skies.overhead import prepare_scenario
 from safe_skies.solvers import solve_independent
 from safe_skies.verification import verify
 from safe_skies.visualization import save_diagnostics, save_trajectory_preview

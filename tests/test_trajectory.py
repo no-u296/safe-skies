@@ -4,12 +4,13 @@ import copy
 import json
 from pathlib import Path
 
+import cvxpy as cp
 import numpy as np
 import pytest
 
-from safe_skies.models import prepare_scenario
-from safe_skies.solvers import solve_independent
-from safe_skies.verification import closest_approach, verify
+from safe_skies.overhead import prepare_scenario
+from safe_skies.solvers import build_drone_qp, control_effort, solve_independent
+from safe_skies.verification import closest_approach, pairwise_separation, verify
 
 
 def simple_case():
@@ -109,3 +110,31 @@ def test_scenario_height_policy_launch_and_map_validation():
     bad["horizontal_padding_m"] = 200000
     with pytest.raises(ValueError, match="coverage"):
         prepare_scenario(instance, buildings, bad)
+
+
+def test_pairwise_separation_finds_between_knot_minimum():
+    """Head-on pass with a 2 m lateral offset; closest approach falls inside an interval."""
+    dt, steps = 1.0, 10
+    t = np.arange(steps+1)*dt
+    p0 = np.column_stack((t, np.zeros_like(t), np.zeros_like(t)))
+    p1 = np.column_stack((9-t, np.full_like(t, 2.0), np.zeros_like(t)))
+    v0 = np.tile([1.0, 0, 0], (steps+1, 1))
+    v1 = np.tile([-1.0, 0, 0], (steps+1, 1))
+    p, v = np.stack((p0, p1)), np.stack((v0, v1))
+    a = np.zeros((2, steps, 3))
+    (pair,) = pairwise_separation(p, v, a, dt)
+    assert pair["drones"] == [0, 1]
+    assert pair["minimum_distance_m"] == pytest.approx(2.0)
+    assert pair["time_s"] == pytest.approx(4.5)
+    assert pair["knot_minimum_m"] == pytest.approx(np.hypot(1.0, 2.0))
+
+
+def test_build_drone_qp_matches_independent_solve():
+    """The shared per-drone model must reproduce the independent solver's result."""
+    scenario, corridor, _ = simple_case()
+    trajectory, records = solve_independent(scenario, corridor)
+    p, _, a, constraints = build_drone_qp(scenario, corridor, 0)
+    problem = cp.Problem(cp.Minimize(control_effort(a, scenario["dt_s"])), constraints)
+    problem.solve(solver="CLARABEL", canon_backend=cp.SCIPY_CANON_BACKEND)
+    assert problem.value == pytest.approx(records[0]["objective"], rel=1e-6)
+    assert np.allclose(p.value, trajectory["position_m"][0], atol=1e-4)

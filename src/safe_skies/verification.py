@@ -1,4 +1,4 @@
-"""Solver-independent continuous-time certificates for saved overhead trajectories."""
+"""Solver-independent continuous-time certificates for saved trajectories."""
 
 import numpy as np
 
@@ -13,6 +13,29 @@ def closest_approach(r, v, a, dt):
     distances = [np.linalg.norm(r+t*v+0.5*t*t*a) for t in times]
     index = int(np.argmin(distances))
     return float(distances[index]), times[index]
+
+
+def pairwise_separation(p, v, a, dt):
+    """Exact continuous minimum distance per drone pair, plus the knot-only minimum.
+
+    Relative motion is quadratic per interval, so squared distance is quartic and its
+    minima come from interval endpoints and real roots of the cubic derivative.
+    Returns one dict per pair; SCP can use `time_s` to add constraints at violations.
+    """
+    n, steps = p.shape[0], a.shape[1]
+    pairs = []
+    for i in range(n):
+        for j in range(i+1, n):
+            best = (float("inf"), 0.0)
+            for k in range(steps):
+                distance, time = closest_approach(p[i, k]-p[j, k], v[i, k]-v[j, k],
+                                                 a[i, k]-a[j, k], dt)
+                if distance < best[0]:
+                    best = distance, k*dt+time
+            pairs.append({"drones": [i, j], "minimum_distance_m": best[0],
+                          "time_s": best[1], "knot_minimum_m": float(
+                              np.min(np.linalg.norm(p[i]-p[j], axis=1)))})
+    return pairs
 
 
 def verify(scenario, corridor, buildings, trajectory):
@@ -64,18 +87,7 @@ def verify(scenario, corridor, buildings, trajectory):
         "building_certificate_failure": clearance_error,
     }
     # Velocity is affine on each interval, so its component extrema occur at knots.
-    pairs = []
-    for i in range(n):
-        for j in range(i+1, n):
-            best = (float("inf"), 0.0)
-            for k in range(steps):
-                distance, time = closest_approach(p[i, k]-p[j, k], v[i, k]-v[j, k],
-                                                 a[i, k]-a[j, k], dt)
-                if distance < best[0]:
-                    best = distance, k*dt+time
-            pairs.append({"drones": [i, j], "minimum_distance_m": best[0],
-                          "time_s": best[1], "knot_minimum_m": float(
-                              np.min(np.linalg.norm(p[i]-p[j], axis=1)))})
+    pairs = pairwise_separation(p, v, a, dt)
     tol = cfg["verification_tolerance"]
     independent = all(value <= tol for value in errors.values())
     separation_ok = all(pair["minimum_distance_m"] >= cfg["separation_m"]-tol for pair in pairs)

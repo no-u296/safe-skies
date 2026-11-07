@@ -1,4 +1,7 @@
-"""Explicit scenario assumptions and a fixed convex above-rooftop corridor."""
+"""Overhead-box scenario: fixed above-rooftop convex corridor and hover endpoints.
+
+The main surface-flight scenario lives in `planning.py`; this module is kept for the
+earlier two-drone regression (`configs/dla5-overhead.json`)."""
 
 import copy
 

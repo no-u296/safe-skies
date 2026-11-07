@@ -1,4 +1,8 @@
-"""Independent rest-to-rest QPs with exact constant-acceleration dynamics."""
+"""Convex single-drone QPs with exact constant-acceleration dynamics.
+
+`build_drone_qp` is shared by the independent solves here and by any coordinated
+(SCP) solve, which adds pairwise separation constraints to the same per-drone model.
+"""
 
 import time
 
@@ -6,29 +10,46 @@ import cvxpy as cp
 import numpy as np
 
 
+def build_drone_qp(scenario, corridor, drone):
+    """Variables and constraints for one drone: dynamics, boundaries, limits, corridor.
+
+    Returns (p, v, a, constraints). The objective is `control_effort(a, dt)`.
+    """
+    cfg = scenario["config"]
+    steps, dt = cfg["intervals"], scenario["dt_s"]
+    start, goal = scenario["starts_m"][drone], scenario["goals_m"][drone]
+    p, v, a = cp.Variable((steps+1, 3)), cp.Variable((steps+1, 3)), cp.Variable((steps, 3))
+    constraints = [p[0] == start, p[-1] == goal, v[0] == 0, v[-1] == 0,
+                   p[1:] == p[:-1]+dt*v[:-1]+0.5*dt**2*a,
+                   v[1:] == v[:-1]+dt*a,
+                   cp.abs(v) <= cfg["velocity_component_limit_m_s"],
+                   cp.abs(a) <= cfg["acceleration_component_limit_m_s2"]]
+    # Bezier controls certify the entire quadratic arc, not just its knots.
+    if corridor.get("kind") == "fixed_convex_cell_chains":
+        ids = np.array(corridor["interval_cell_ids"][drone])
+        for index, cell in enumerate(corridor["drone_cells"][drone]):
+            knots = np.flatnonzero(ids == index)
+            matrix, rhs = np.array(cell["A"]), np.array(cell["b"])
+            for controls in (p[knots], p[knots+1], p[knots]+0.5*dt*v[knots]):
+                constraints.append(controls@matrix.T <= rhs)
+    else:
+        for controls in (p, p[:-1]+0.5*dt*v[:-1]):
+            constraints += [controls >= corridor["lower_m"], controls <= corridor["upper_m"]]
+    return p, v, a, constraints
+
+
+def control_effort(a, dt):
+    """Control-effort proxy J = dt * sum ||a||^2 (not battery energy)."""
+    return dt*cp.sum_squares(a)
+
+
 def solve_independent(scenario, corridor):
     cfg = scenario["config"]
     steps, dt = cfg["intervals"], scenario["dt_s"]
     positions, velocities, accelerations, records = [], [], [], []
-    for drone, (start, goal) in enumerate(zip(scenario["starts_m"], scenario["goals_m"], strict=True)):
-        p, v, a = cp.Variable((steps+1, 3)), cp.Variable((steps+1, 3)), cp.Variable((steps, 3))
-        constraints = [p[0] == start, p[-1] == goal, v[0] == 0, v[-1] == 0,
-                       p[1:] == p[:-1]+dt*v[:-1]+0.5*dt**2*a,
-                       v[1:] == v[:-1]+dt*a,
-                       cp.abs(v) <= cfg["velocity_component_limit_m_s"],
-                       cp.abs(a) <= cfg["acceleration_component_limit_m_s2"]]
-        # Bezier controls certify the entire quadratic arc, not just its knots.
-        if corridor.get("kind") == "fixed_convex_cell_chains":
-            ids = np.array(corridor["interval_cell_ids"][drone])
-            for index, cell in enumerate(corridor["drone_cells"][drone]):
-                knots = np.flatnonzero(ids == index)
-                matrix, rhs = np.array(cell["A"]), np.array(cell["b"])
-                for controls in (p[knots], p[knots+1], p[knots]+0.5*dt*v[knots]):
-                    constraints.append(controls@matrix.T <= rhs)
-        else:
-            for controls in (p, p[:-1]+0.5*dt*v[:-1]):
-                constraints += [controls >= corridor["lower_m"], controls <= corridor["upper_m"]]
-        problem = cp.Problem(cp.Minimize(dt*cp.sum_squares(a)), constraints)
+    for drone in range(len(scenario["starts_m"])):
+        p, v, a, constraints = build_drone_qp(scenario, corridor, drone)
+        problem = cp.Problem(cp.Minimize(control_effort(a, dt)), constraints)
         started = time.perf_counter()
         try:
             problem.solve(solver=cfg["solver"], canon_backend=cp.SCIPY_CANON_BACKEND)
