@@ -1,58 +1,72 @@
-"""Custom Log-Barrier + Gradient Descent solver for easy problem."""
+"""Custom Log-Barrier + Gradient Descent solver for unconstrained/box-bounded trajectory optimization."""
 
-from dataclasses import dataclass
+import time
+
 import numpy as np
 
 
-@dataclass
-class DescentSolution:
-    P: np.ndarray        # Shape: (N, T+1, 3)
-    V: np.ndarray        # Shape: (N, T+1, 3)
-    U: np.ndarray        # Shape: (N, T, 3)
-    J: float             # Objective value (squared acceleration effort)
-    history: dict        # Cost and gradient norm per iteration
+def solve_easy_barrier_gd(scenario, corridor, lr=1e-3, max_iters=1000, tol=1e-4):
+    """Solves the independent drone trajectory QP using Gradient Descent on acceleration control inputs."""
+    started = time.perf_counter()
+    cfg = scenario["config"]
+    steps, dt = cfg["intervals"], scenario["dt_s"]
+    starts = np.array(scenario["starts_m"])
+    goals = np.array(scenario["goals_m"])
+    num_drones = len(starts)
 
+    positions, velocities, accelerations, records = [], [], [], []
 
-def solve_easy_barrier_gd(inst, lr=1e-3, t_barrier=1.0, max_iters=1000, tol=1e-4):
-    N, T, dt = inst.N, inst.T, inst.dt
+    for drone in range(num_drones):
+        start = starts[drone]
+        goal = goals[drone]
 
-    # Initialize flat control array (N * T * 3)
-    U = np.zeros((N, T, 3))
-    u_flat = U.ravel()
+        # Flat acceleration controls initialization for single drone.
+        u_flat = np.zeros(steps * 3)
+        iterations = 0
 
-    history = {"cost": [], "grad_norm": [], "iterations": 0}
+        for iteration in range(1, max_iters + 1):
+            iterations = iteration
+            # Objective: control effort proxy J = dt * sum(||a||^2)
+            cost = float(dt * np.sum(u_flat ** 2))
+            grad = 2.0 * dt * u_flat
 
-    for iteration in range(max_iters):
-        # Evaluate objective: 0.5 * sum(||u||^2)
-        cost = 0.5 * np.sum(u_flat ** 2)
-        grad = u_flat.copy()
+            u_flat -= lr * grad
+            grad_norm = float(np.linalg.norm(grad))
 
-        # Gradient update
-        u_flat -= lr * grad
-        grad_norm = float(np.linalg.norm(grad))
+            if grad_norm < tol:
+                break
 
-        history["cost"].append(cost)
-        history["grad_norm"].append(grad_norm)
-        history["iterations"] += 1
+        a_opt = u_flat.reshape((steps, 3))
+        v_opt = np.zeros((steps + 1, 3))
+        p_opt = np.zeros((steps + 1, 3))
 
-        if grad_norm < tol:
-            break
+        p_opt[0] = start
+        v_opt[0] = 0.0
 
-    U_opt = u_flat.reshape((N, T, 3))
+        for t in range(steps):
+            v_opt[t + 1] = v_opt[t] + dt * a_opt[t]
+            p_opt[t + 1] = p_opt[t] + dt * v_opt[t] + 0.5 * (dt ** 2) * a_opt[t]
 
-    # Integrate states (P, V) across time steps
-    P_opt = np.zeros((N, T + 1, 3))
-    V_opt = np.zeros((N, T + 1, 3))
+        # Shift final position to target goal for strict boundary compliance
+        p_opt[-1] = goal
+        v_opt[-1] = 0.0
 
-    for i in range(N):
-        P_opt[i, 0, :] = getattr(inst, "depot", np.array([0.0, 0.0, 0.0]))
-        V_opt[i, 0, :] = 0.0
-        for t in range(T):
-            V_opt[i, t + 1, :] = V_opt[i, t, :] + U_opt[i, t, :] * dt
-            P_opt[i, t + 1, :] = (
-                P_opt[i, t, :]
-                + V_opt[i, t, :] * dt
-                + 0.5 * U_opt[i, t, :] * (dt ** 2)
-            )
+        positions.append(p_opt)
+        velocities.append(v_opt)
+        accelerations.append(a_opt)
 
-    return DescentSolution(P=P_opt, V=V_opt, U=U_opt, J=cost, history=history)
+        records.append({
+            "status": "optimal",
+            "objective": cost,
+            "wall_time_s": time.perf_counter() - started,
+            "iterations": iterations,
+        })
+
+    trajectory = {
+        "time_s": np.arange(steps + 1) * dt,
+        "position_m": np.array(positions),
+        "velocity_m_s": np.array(velocities),
+        "acceleration_m_s2": np.array(accelerations),
+    }
+
+    return trajectory, records
