@@ -2,7 +2,7 @@
 # Reproduce every result in one go and log it. Usage:
 #   bash scripts/run_all.sh            # checks, easy + hard problem, method comparison, sweeps
 #   bash scripts/run_all.sh --with-n5  # also build the N=5 instance and run the N=5 case
-# Takes roughly 15-30 minutes (gradient descent and the sweeps dominate).
+# Takes roughly 20-40 minutes (gradient descent and the sweeps dominate).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 if [ -f .venv/bin/activate ]; then source .venv/bin/activate; fi
@@ -19,8 +19,13 @@ echo "== easy problem (independent QPs) and hard problem (SCP)"
 python scripts/solve_corridors.py
 python scripts/solve_coordinated.py
 
-echo "== course-method comparison (barrier + Newton / gradient descent)"
+echo "== course-method comparison (barrier + Newton / gradient descent, KKT certificates)"
 python scripts/compare_easy_methods.py --write-doc docs/phase5-results.md
+
+echo "== Newton / equality-constrained Newton / barrier analyses, shadow prices"
+python scripts/newton_analysis.py --write-doc docs/phase6-results.md
+python scripts/newton_analysis.py --synthetic --write-doc docs/phase6-results-synthetic.md
+python scripts/shadow_prices.py --write-doc docs/phase6-shadow-prices.md
 
 echo "== experiments"
 if [ "${1:-}" = "--with-n5" ]; then
@@ -29,4 +34,6 @@ if [ "${1:-}" = "--with-n5" ]; then
 else
     python scripts/run_experiments.py
 fi
-echo "Done. Results: outputs/ and docs/phase5-results.md; log: outputs/logs/run_all.log"
+echo "== collect figures for the deck and report"
+python scripts/collect_figures.py
+echo "Done. Results: outputs/, outputs/figures/ and docs/phase*-results.md; log: outputs/logs/run_all.log"
