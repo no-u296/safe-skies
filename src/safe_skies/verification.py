@@ -97,3 +97,64 @@ def verify(scenario, corridor, buildings, trajectory):
             "pairwise_minima": pairs, "objective_recomputed": float(dt*np.sum(a*a)),
             "building_certificate": certificate,
             "scope": "Feasibility under scenario height assumptions; no observed height guarantee"}
+
+
+def kkt_certificate(scenario, corridor, trajectory, drone, active_tolerance=1e-3,
+                    stationarity_tolerance=1e-4, feasibility_tolerance=1e-6,
+                    gap_tolerance=1e-5):
+    """Solver-independent KKT certificate for one drone's easy-problem QP.
+
+    The QP is rewritten exactly as `descent.ReducedProblem`: min dt(|a0|^2 + |z|^2) subject
+    to G z <= h, with a = a0 + N z (dynamics and endpoint equalities eliminated). For a
+    convex QP the four KKT conditions are sufficient for global optimality:
+
+    1. primal feasibility   G z <= h  (and the trajectory satisfies a = a0 + N z)
+    2. dual feasibility     lambda >= 0
+    3. complementarity      lambda_i (h - G z)_i = 0
+    4. stationarity         grad J(z) + G^T lambda = 0,  grad J(z) = 2 dt z
+
+    Multipliers are recovered on near-active rows (slack <= active_tolerance) by
+    nonnegative least squares, so condition 2 holds by construction and lambda = 0 on the
+    other rows. Interior-point solutions satisfy condition 3 only approximately (each active
+    row keeps a slack of about 1/(t lambda)), so complementarity is measured as the duality
+    gap lambda^T (h - G z): with stationarity, J(z) - J* <= lambda^T (h - G z). The point is
+    certified epsilon-optimal when the relative stationarity residual, the primal violation
+    and the relative gap are below their tolerances. A gradient-descent iterate far from the
+    optimum fails on stationarity; solver and barrier-Newton optima pass.
+    """
+    from scipy.optimize import nnls
+
+    from safe_skies.descent import ReducedProblem
+
+    problem = ReducedProblem(scenario, corridor, drone)
+    a = np.asarray(trajectory["acceleration_m_s2"][drone], float).reshape(-1)
+    z = problem.basis.T@(a-problem.a0)
+    equality_residual = float(np.linalg.norm(a-(problem.a0+problem.basis@z)))
+    slack = problem.h-problem.G@z
+    active = np.flatnonzero(slack <= active_tolerance)
+    gradient = problem.scale*z
+    if len(active):
+        multipliers, _ = nnls(problem.G[active].T, -gradient, maxiter=50*len(active))
+    else:
+        multipliers = np.zeros(0)
+    residual = gradient+problem.G[active].T@multipliers
+    scale = max(1.0, float(np.linalg.norm(gradient)))
+    stationarity = float(np.linalg.norm(residual))/scale
+    primal = float(max(0.0, -slack.min()))
+    complementarity = float(np.max(np.abs(multipliers*slack[active]))) if len(active) else 0.0
+    binding = multipliers > 1e-9
+    report = {
+        "drone": drone, "variables": problem.variables, "constraints": problem.rows,
+        "active_rows": int(len(active)), "binding_rows": int(binding.sum()),
+        "stationarity_relative": stationarity, "primal_violation": primal,
+        "equality_residual": equality_residual, "dual_min": float(multipliers.min())
+        if len(active) else 0.0, "complementarity_max": complementarity,
+        "complementarity_gap": float(multipliers@slack[active]) if len(active) else 0.0,
+        "objective": problem.objective(z),
+    }
+    report["relative_gap_bound"] = report["complementarity_gap"]/max(1.0, report["objective"])
+    report["certified"] = bool(stationarity <= stationarity_tolerance
+                               and primal <= feasibility_tolerance
+                               and equality_residual <= 1e-6*max(1.0, np.linalg.norm(a))
+                               and report["relative_gap_bound"] <= gap_tolerance)
+    return report
