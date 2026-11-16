@@ -117,3 +117,30 @@ def test_terrace_contact_exception_does_not_allow_underground_cells():
     cell["z_min_m"] = 20
     cell["contact_building_id"] = None
     assert not certify_cell(cell, obstacles, box(-100, -100, 100, 100), 2)
+
+
+def test_altitude_lanes_pad_spacing_and_allocation_ceiling():
+    instance, buildings, cfg = fixture_scenario()
+    instance = copy.deepcopy(instance)
+    instance["stops"] = [{"xy_m": [40, 0]}, {"xy_m": [40, 30]}]
+    base, _, base_corridors = prepare_corridor_scenario(instance, buildings, cfg)
+    # Fixed altitude lanes: each drone's transit band sits around its own altitude.
+    lanes = {**cfg, "transit_altitudes_m": [10.0, 24.0]}
+    _, _, lane_corridors = prepare_corridor_scenario(instance, buildings, lanes)
+    bands = [{(c["z_min_m"], c["z_max_m"]) for c in cells if c["phase"] == "transit"}
+             for cells in lane_corridors["drone_cells"]]
+    assert bands[0] == {(8.0, 12.0)} and bands[1] == {(22.0, 26.0)}
+    with pytest.raises(ValueError, match="one altitude per drone"):
+        prepare_corridor_scenario(instance, buildings, {**cfg, "transit_altitudes_m": [10.0]})
+    # Pads further apart than the separation when asked; never closer.
+    spaced, _, _ = prepare_corridor_scenario(instance, buildings, {**cfg, "pad_spacing_m": 20.0})
+    starts = np.array(spaced["starts_m"])
+    assert np.linalg.norm(starts[0]-starts[1]) >= 20.0-1e-6
+    with pytest.raises(ValueError, match="pad_spacing_m"):
+        prepare_corridor_scenario(instance, buildings, {**cfg, "pad_spacing_m": 5.0})
+    # A taller band with the narrow band's allocation ceiling keeps the same cell timing.
+    tall = {**cfg, "transit_altitude_m": 19.0, "transit_half_band_m": 11.0,
+            "allocation_ceiling_m": 12.0}
+    _, _, tall_corridors = prepare_corridor_scenario(instance, buildings, tall)
+    assert tall_corridors["interval_cell_ids"] == base_corridors["interval_cell_ids"]
+    assert base["starts_m"] is not None

@@ -60,6 +60,18 @@ def inflated_obstacles(buildings, cfg):
         cfg["building_horizontal_margin_m"], join_style=2)) for f in buildings["features"]]
 
 
+def pad_spacing(cfg):
+    """Minimum distance between pads: `pad_spacing_m` if set, else the required separation.
+
+    Endpoints are fixed rest states, so pads closer than D_safe make the coordinated problem
+    infeasible at t = 0; a larger fixed spacing keeps pads identical across a D_safe sweep.
+    """
+    spacing = cfg.get("pad_spacing_m", cfg["separation_m"])
+    if spacing < cfg["separation_m"]:
+        raise ValueError("pad_spacing_m must be at least separation_m (pads are rest states)")
+    return spacing
+
+
 def choose_pad(reference, obstacles, domain, cfg, occupied=()):
     """Prefer nearest mapped free ground. OSM alone cannot establish lawn/access."""
     point = Point(reference)
@@ -75,14 +87,14 @@ def choose_pad(reference, obstacles, domain, cfg, occupied=()):
                 candidate = Point(reference+radius*np.array([np.cos(angle), np.sin(angle)]))
                 if free.covers(candidate):
                     candidates.append(candidate)
-            if candidates and any(all(c.distance(Point(p[:2])) >= cfg["separation_m"]
+            if candidates and any(all(c.distance(Point(p[:2])) >= pad_spacing(cfg)
                                      for p in occupied) for c in candidates):
                 break
     candidates.sort(key=lambda p: (p.distance(point), p.x, p.y))
     for candidate in candidates:
         if candidate.distance(point) > cfg["pad_search_radius_m"]:
             continue
-        if any(candidate.distance(Point(p[:2])) < cfg["separation_m"] for p in occupied):
+        if any(candidate.distance(Point(p[:2])) < pad_spacing(cfg) for p in occupied):
             continue
         return {"position_m": [candidate.x, candidate.y, 0.0],
                 "surface": "nearby_free_ground_proxy", "owner_building_id": None,
@@ -96,7 +108,7 @@ def choose_pad(reference, obstacles, domain, cfg, occupied=()):
             continue
         candidate = nearest_points(point, roof)[1]
         z = props["modeled_height_m"]
-        if any(candidate.distance(Point(p[:2])) < cfg["separation_m"] for p in occupied):
+        if any(candidate.distance(Point(p[:2])) < pad_spacing(cfg) for p in occupied):
             continue
         if any(other["osm_id"] != props["osm_id"] and g.intersects(candidate.buffer(clearance))
                and other["modeled_height_m"]+cfg["building_vertical_margin_m"] > z
@@ -167,7 +179,8 @@ def prism(a, b, half_width, low, high, phase, owner=None):
            np.dot(normal, center)+half_width, -np.dot(normal, center)+half_width, high, -low]
     return {"A": matrix.tolist(), "b": rhs, "footprint": mapping(polygon),
             "z_min_m": low, "z_max_m": high, "phase": phase,
-            "contact_building_id": owner, "guide_length_m": max(length, high-low)}
+            "contact_building_id": owner, "guide_length_m": max(length, high-low),
+            "horizontal_length_m": length}
 
 
 def certify_cell(cell, obstacles, domain, vertical_margin, tolerance=1e-7):
@@ -227,14 +240,20 @@ def prepare_corridor_scenario(instance, buildings, config, overrides=None):
     obstacles = inflated_obstacles(modeled, cfg)
     domain = map_domain(instance)
     starts, goals, chains, assignments, paths = [], [], [], [], []
-    for stop in instance["stops"]:
+    altitudes = cfg.get("transit_altitudes_m")
+    if altitudes is not None and len(altitudes) < len(instance["stops"]):
+        raise ValueError("transit_altitudes_m needs one altitude per drone")
+    for index, stop in enumerate(instance["stops"]):
         start = choose_pad(np.asarray(instance["depot"]["xy_m"]), obstacles, domain, cfg,
                            occupied=[p["position_m"] for p in starts])
         goal = choose_pad(np.asarray(stop["xy_m"]), obstacles, domain, cfg,
                           occupied=[p["position_m"] for p in goals])
         starts.append(start)
         goals.append(goal)
-        z = max(cfg["transit_altitude_m"], start["position_m"][2]+6, goal["position_m"][2]+6)
+        # One shared transit band by default; `transit_altitudes_m` gives each drone its own
+        # altitude lane (the fixed-lane heuristic the free-altitude solution is compared to).
+        base = altitudes[index] if altitudes is not None else cfg["transit_altitude_m"]
+        z = max(base, start["position_m"][2]+6, goal["position_m"][2]+6)
         low, high = z-cfg["transit_half_band_m"], z+cfg["transit_half_band_m"]
         if high > cfg["altitude_ceiling_m"]:
             raise ValueError("Terrace height exceeds scenario altitude budget")
@@ -265,6 +284,12 @@ def prepare_corridor_scenario(instance, buildings, config, overrides=None):
         if remaining < 0:
             raise ValueError("Too few intervals for corridor; increase discretization and duration")
         weights = np.array([c["guide_length_m"] for c in chain])
+        cap = cfg.get("allocation_ceiling_m")
+        if cap is not None:
+            # Allocate intervals as if the band topped out at `cap`, so a taller
+            # free-altitude band keeps the same cell timing as the narrow band.
+            weights = np.array([max(c["horizontal_length_m"], min(c["z_max_m"], cap)-c["z_min_m"])
+                                for c in chain])
         raw = remaining*weights/weights.sum()
         counts += raw.astype(int)
         for index in np.argsort(-(raw-raw.astype(int)), kind="stable")[:cfg["intervals"]-counts.sum()]:
