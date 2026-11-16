@@ -107,6 +107,8 @@ class ReducedProblem:
             equality[axis, axis::3] = velocity[-1]
             equality[3+axis, axis::3] = position[-1]
         target = np.r_[np.zeros(3), self.goal-self.start]
+        # Endpoint equalities E a = e (final velocity 0, final position = goal). Every
+        # solution is a = a0 + N z: a0 the minimum-norm solution, N a null-space basis.
         self.E, self.e = equality, target
         self.a0 = equality.T@np.linalg.solve(equality@equality.T, target)
         self.basis = null_space(equality)
@@ -263,10 +265,11 @@ def _center(problem, z, t, method, options, log, stage):
             _log(log, problem, z, t, stage, gradient_norm=norm)
             continue
         if method == "newton":
+            # Hessian of F_t: barrier part G^T diag(1/s^2) G plus t * 2dt * I from J.
             hessian = (G.T*(inverse*inverse))@G
             hessian[np.diag_indices_from(hessian)] += t*c
-            step = -np.linalg.solve(hessian, gradient)
-            decrement = float(-gradient@step)
+            step = -np.linalg.solve(hessian, gradient)  # minimizer of the quadratic model
+            decrement = float(-gradient@step)  # lambda^2 = g^T H^-1 g; lambda^2/2 ~ F - F*
             if decrement/2 <= options["newton_tolerance"]*max(1.0, abs(F)):
                 converged = True
                 break
@@ -322,6 +325,8 @@ def solve_barrier(problem, method="newton", **overrides):
         all_converged &= converged
         stages += 1
         objective = problem.objective(z)
+        # At the centred point lambda_i = 1/(t s_i) are dual feasible with duality gap m/t,
+        # so J(z) - J* <= m/t: a guaranteed stopping bound.
         gap = m/t
         point = {"stage": stages, "t": t, "objective": objective, "gap_bound": gap,
                  "iterations": used, "converged": bool(converged)}

@@ -278,7 +278,9 @@ def prepare_corridor_scenario(instance, buildings, config, overrides=None):
         for cell in chain:
             if not certify_cell(cell, obstacles, domain, cfg["building_vertical_margin_m"]):
                 raise ValueError("Generated corridor failed obstacle/map certification")
-        # Reserve several intervals for every cell, then distribute by path length.
+        # Fix which cell each interval uses *before* optimizing: choosing cells inside the
+        # optimizer would be combinatorial (non-convex). Reserve several intervals for every
+        # cell, then distribute the rest by path length.
         counts = np.full(len(chain), 6, dtype=int)
         remaining = cfg["intervals"]-int(counts.sum())
         if remaining < 0:

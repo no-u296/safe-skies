@@ -145,7 +145,7 @@ QP: minimize ½xᵀHx + cᵀx subject to linear constraints. It is convex when H
   - **Conditioning:** the barrier Hessian's κ grows from **3×10⁵ to 5×10¹¹**.
   - **Iterations:** Newton needs 60 iterations for drone 1. Gradient descent runs 29,000+
     iterations and stays far away (J = 1325 vs 89).
-  - **Code:** the Newton step is `descent.py:266-269`.
+  - **Code:** the Newton step is `descent.py:269-272`.
 
 ### B6. Equality-constrained minimization (next in class)
 minimize f(x) subject to Ex = e. There are two equivalent ways:
@@ -158,9 +158,9 @@ minimize f(x) subject to Ex = e. There are two equivalent ways:
      because the constraints are linear.
 
 **In our project:** the six endpoint equalities (arrive at the goal, at rest) are E a = e.
-- **`ReducedProblem` uses route 1:** `descent.py:111-112`, a₀ = Eᵀ(EEᵀ)⁻¹e and
+- **`ReducedProblem` uses route 1:** `descent.py:113-114`, a₀ = Eᵀ(EEᵀ)⁻¹e and
   N = `null_space(E)`. This turns 720 accelerations into 714 free variables.
-- **`solve_barrier_kkt` uses route 2:** `descent.py:395`. It gives the *same iterates* (J agrees
+- **`solve_barrier_kkt` uses route 2:** `descent.py:400`. It gives the *same iterates* (J agrees
   to 1e-8, 60 iterations each). That is the theory check.
 - **Dynamics elimination:** p and v are linear in a (`response_matrices`, `descent.py:47`), so
   they are eliminated as well.
@@ -179,7 +179,7 @@ minimize f(x) subject to Ex = e. There are two equivalent ways:
   - **Measured on drone 1:** μ = 2 / 5 / 10 / 50 / 100 needs 108 / 65 / **60** / 63 / 66 Newton
     iterations, a U-shape.
 - **Phase I:** the barrier needs a strictly feasible start. We find one with an LP that
-  maximizes the smallest slack, the Chebyshev centre (`descent.py:143`).
+  maximizes the smallest slack, the Chebyshev centre (`descent.py:145`).
   - **If no start exists:** the problem has no interior, and we report it. A 180 s horizon
     gives "no_interior": the routes (longer than the straight line) can't be flown from rest
     to rest within the speed and acceleration limits in that time.
@@ -255,27 +255,27 @@ For each drone, in order:
    (half-width ≤ 5 m), height 8–12 m. Each box is 6 halfspaces, Ax ≤ b. A tall narrow
    **takeoff** prism and **landing** prism connect it to the ground pads.
 5. **Certify** (`certify_cell`, `:186`): every box is checked against every inflated building.
-6. **Fix the timing** (`:282-297`): each of the 240 intervals is assigned to one cell, at least
+6. **Fix the timing** (`:284-299`): each of the 240 intervals is assigned to one cell, at least
    6 per cell, the rest by length. This is done *before* optimizing, and it is what keeps the
    problem convex. Choosing the cell inside the optimizer would be a combinatorial
    (non-convex) choice.
 
 ### C4. The easy QP (`solvers.build_drone_qp`, `solvers.py:13`). Read it line by line.
-- **Variables (line 21):** p and v are (241 × 3); a is (240 × 3).
-- **Boundary states (line 22):** start and goal, at rest.
-- **Dynamics (lines 23–24):** p⁺ = p + Δt v + ½Δt² a, v⁺ = v + Δt a. This is *exact* for
+- **Variables (line 22):** p and v are (241 × 3); a is (240 × 3).
+- **Boundary states (line 23):** start and goal, at rest.
+- **Dynamics (lines 25–26):** p⁺ = p + Δt v + ½Δt² a, v⁺ = v + Δt a. This is *exact* for
   constant acceleration on each interval.
-- **Limits (lines 25–26):** |v| ≤ 10 and |a| ≤ 3, per axis (∞-norm, so it stays a QP).
-- **Corridor (lines 28–34):** for each interval in cell m, the **three Bézier control points**
+- **Limits (lines 28–29):** |v| ≤ 10 and |a| ≤ 3, per axis (∞-norm, so it stays a QP).
+- **Corridor (lines 30–39):** for each interval in cell m, the **three Bézier control points**
   p_k, p_k + (Δt/2)v_k and p_{k+1} must satisfy A_m x ≤ b_m.
   - **Why three points:** inside one interval the path is a quadratic curve. A quadratic Bézier
     curve lies inside the convex hull of its control points (your convex-hull topic!), and the
     cell is convex. So if the three points are inside, the *whole curve* is inside.
   - **Why the two knots are not enough:** the curve can bulge outside between them.
-- **Objective (`control_effort`, line 41):** Δt Σ‖a‖².
-- **Solve (`solve_independent`, line 46):** one QP per drone, solved with Clarabel.
+- **Objective (`control_effort`, line 46):** Δt Σ‖a‖².
+- **Solve (`solve_independent`, line 51):** one QP per drone, solved with Clarabel.
 
-### C5. Verification (`verification.verify`, `verification.py:41`)
+### C5. Verification (`verification.verify`, `verification.py:44`)
 It recomputes everything from the saved arrays and never trusts the solver.
 - **Dynamics residuals:** about 1e-12 m.
 - **Boundary states and limits:** checked against the scenario.
@@ -285,51 +285,51 @@ It recomputes everything from the saved arrays and never trusts the solver.
   - On one interval, the relative position is r + tv + ½t²a, a quadratic in t.
   - So the squared distance is a quartic in t, and its minimum is at an endpoint or where the
     derivative (a **cubic**) is zero.
-  - The code builds the cubic's coefficients (lines 8–9), finds its real roots in the interval,
+  - The code builds the cubic's coefficients (lines 11–12), finds its real roots in the interval,
     and checks them. This is exact; no sampling.
-- **`pairwise_separation` (`:18`):** applies `closest_approach` to every pair and every
+- **`pairwise_separation` (`:21`):** applies `closest_approach` to every pair and every
   interval.
 
-### C6. KKT certificate (`verification.kkt_certificate`, `verification.py:102`)
+### C6. KKT certificate (`verification.kkt_certificate`, `verification.py:105`)
 1. **Rewrite:** express the QP in reduced form (B6): z = Nᵀ(a − a₀).
 2. **Slacks:** s = h − Gz. "Active" means s ≤ 1e-3.
-3. **Multipliers:** solve min ‖∇J + G_activeᵀλ‖ subject to λ ≥ 0 by NNLS (line 137).
+3. **Multipliers:** solve min ‖∇J + G_activeᵀλ‖ subject to λ ≥ 0 by NNLS (line 143).
 4. **Check:**
-   - stationarity residual ≤ 1e-4 (line 142);
+   - stationarity residual ≤ 1e-4 (line 148);
    - no violation;
-   - duality gap λᵀs ≤ 1e-5·J (line 155). With stationarity, J − J* ≤ λᵀs (B2).
+   - duality gap λᵀs ≤ 1e-5·J (line 161). With stationarity, J − J* ≤ λᵀs (B2).
 
 ### C7. Course-method solvers (`descent.py`)
 - **`ReducedProblem` (`:94`):** eliminates the dynamics and the endpoint equalities (B6),
   leaving min Δt(‖a₀‖² + ‖z‖²) s.t. Gz ≤ h. The Hessian is 2Δt·I, the simplest possible bowl.
-- **`phase_one` (`:143`):** the Chebyshev-centre LP for a strictly feasible start (B7).
-- **`_center` (`:212`):** minimizes t·J − Σlog(slack) by Newton (`:266-269`: Hessian = Gᵀ
+- **`phase_one` (`:145`):** the Chebyshev-centre LP for a strictly feasible start (B7).
+- **`_center` (`:214`):** minimizes t·J − Σlog(slack) by Newton (`:269-272`: Hessian = Gᵀ
   diag(1/s²) G + t·2Δt·I, step = −H⁻¹g, decrement), by gradient descent, or by coordinate
   descent. Line searches stay strictly inside (Armijo or Wolfe).
-- **`solve_barrier` (`:305`):** the outer loop t ← μt until m/t is small (`:325`, `:333`).
-- **`solve_barrier_kkt` (`:346`):** the same problem via the KKT system (`:395`).
-- **`solve_active_set` (`:488`):** the OPT12 algorithm. The Cholesky solve is at `:518`, the
-  ratio test at `:537`.
+- **`solve_barrier` (`:308`):** the outer loop t ← μt until m/t is small (`:330`, `:338`).
+- **`solve_barrier_kkt` (`:351`):** the same problem via the KKT system (`:400`).
+- **`solve_active_set` (`:493`):** the OPT12 algorithm. The Cholesky solve is at `:523`, the
+  ratio test at `:542`.
 
-### C8. SCP (`scp.solve_scp`, `scp.py:179`)
+### C8. SCP (`scp.solve_scp`, `scp.py:188`)
 1. **Start** from the independent solution.
-2. **Initial samples (`:191`):** every time step where a pair is closer than D + 5 m.
+2. **Initial samples (`:200`):** every time step where a pair is closer than D + 5 m.
 3. **`JointProblem` (`:105`):** one QP containing all drones' easy-problem constraints (it
    reuses `build_drone_qp`), plus for each sample n̂ᵀ(pᵢ(τ) − pⱼ(τ)) ≥ D − s and the trust
    region |p − p_ref| ≤ ρ. The objective is Σ effort + μ·Σslack.
 4. **Each iteration:**
    - solve;
    - compute the actual vs predicted improvement of the merit J + μ·violation;
-   - set `ratio` (`:219`); accept if > 0.1 (`:221`);
-   - grow ρ ×2 if > 0.75 (`:228`), else shrink ×0.5 (`:230`).
-5. **Refinement (`:254`):** run the exact verifier routine; if the true minimum between samples
+   - set `ratio` (`:230`); accept if > 0.1 (`:232`);
+   - grow ρ ×2 if > 0.75 (`:239`), else shrink ×0.5 (`:241`).
+5. **Refinement (`:265`):** run the exact verifier routine; if the true minimum between samples
    still violates, add that time as a new sample and rebuild.
-6. **Penalty (`:268`):** if violation persists, μ ×10.
+6. **Penalty (`:279`):** if violation persists, μ ×10.
 7. **Converged:** no violation, the exact minimum ≥ D, and the steps are tiny.
-8. **Early exit (`:245`):** if separation stops improving at a high penalty, this timing can't
+8. **Early exit (`:256`):** if separation stops improving at a high penalty, this timing can't
    work.
 
-### C9. Re-timing (`scp.coordinate`, `scp.py:317`; `planning.retime_launch`, `planning.py:203`)
+### C9. Re-timing (`scp.coordinate`, `scp.py:328`; `planning.retime_launch`, `planning.py:203`)
 - **Problem:** with the original timing, drones 1 and 3 are in the same 10 m-wide corridor at
   the same moment, so SCP stalls at 6.98 m.
 - **Fix:** try launch delays of 2/4/8/16 s for the drones in conflict. A delay means more

@@ -5,6 +5,9 @@ import numpy as np
 
 def closest_approach(r, v, a, dt):
     """Exact minimum of ||r + t*v + t²*a/2|| over one interval."""
+    # The squared distance is a quartic in t; its minimum is at an endpoint or where the
+    # derivative vanishes. Half the derivative is this cubic (highest power first):
+    # (a.a/2) t^3 + (3/2 v.a) t^2 + (v.v + r.a) t + r.v.
     coefficients = [np.dot(a, a)/2, 1.5*np.dot(v, a),
                     np.dot(v, v)+np.dot(r, a), np.dot(r, v)]
     roots = np.roots(np.trim_zeros(coefficients, "f"))
@@ -128,11 +131,14 @@ def kkt_certificate(scenario, corridor, trajectory, drone, active_tolerance=1e-3
 
     problem = ReducedProblem(scenario, corridor, drone)
     a = np.asarray(trajectory["acceleration_m_s2"][drone], float).reshape(-1)
+    # Back to reduced coordinates (a = a0 + N z, N orthonormal, a0 orthogonal to N).
     z = problem.basis.T@(a-problem.a0)
     equality_residual = float(np.linalg.norm(a-(problem.a0+problem.basis@z)))
     slack = problem.h-problem.G@z
     active = np.flatnonzero(slack <= active_tolerance)
-    gradient = problem.scale*z
+    gradient = problem.scale*z  # grad of dt |z|^2
+    # Stationarity asks for lambda >= 0 with grad + G_A^T lambda = 0: a nonnegative least
+    # squares problem. Its residual is how far the point is from satisfying KKT.
     if len(active):
         multipliers, _ = nnls(problem.G[active].T, -gradient, maxiter=50*len(active))
     else:

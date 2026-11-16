@@ -18,18 +18,23 @@ def build_drone_qp(scenario, corridor, drone):
     cfg = scenario["config"]
     steps, dt = cfg["intervals"], scenario["dt_s"]
     start, goal = scenario["starts_m"][drone], scenario["goals_m"][drone]
+    # States at the steps+1 knots; one constant acceleration per interval (the control).
     p, v, a = cp.Variable((steps+1, 3)), cp.Variable((steps+1, 3)), cp.Variable((steps, 3))
-    constraints = [p[0] == start, p[-1] == goal, v[0] == 0, v[-1] == 0,
+    constraints = [p[0] == start, p[-1] == goal, v[0] == 0, v[-1] == 0,  # rest to rest
+                   # Exact double integrator for piecewise-constant acceleration (linear).
                    p[1:] == p[:-1]+dt*v[:-1]+0.5*dt**2*a,
                    v[1:] == v[:-1]+dt*a,
+                   # Per-axis (infinity-norm) limits keep this a QP; a 2-norm would be an SOCP.
                    cp.abs(v) <= cfg["velocity_component_limit_m_s"],
                    cp.abs(a) <= cfg["acceleration_component_limit_m_s2"]]
-    # Bezier controls certify the entire quadratic arc, not just its knots.
+    # Bezier controls certify the entire quadratic arc, not just its knots: on an interval
+    # the path is a quadratic Bezier curve with controls p_k, p_k + dt v_k / 2, p_{k+1}; it
+    # lies in their convex hull, so all three inside the convex cell => the whole arc is.
     if corridor.get("kind") == "fixed_convex_cell_chains":
         ids = np.array(corridor["interval_cell_ids"][drone])
         for index, cell in enumerate(corridor["drone_cells"][drone]):
             knots = np.flatnonzero(ids == index)
-            matrix, rhs = np.array(cell["A"]), np.array(cell["b"])
+            matrix, rhs = np.array(cell["A"]), np.array(cell["b"])  # cell = {x : A x <= b}
             for controls in (p[knots], p[knots+1], p[knots]+0.5*dt*v[knots]):
                 constraints.append(controls@matrix.T <= rhs)
     else:

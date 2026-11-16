@@ -114,8 +114,11 @@ class JointProblem:
         self.radius = cp.Parameter(nonneg=True)
         self.penalty = cp.Parameter(nonneg=True)
         for drone in range(self.n):
+            # Every drone keeps all of its easy-problem constraints (dynamics, limits,
+            # corridor); coordination only adds the separation rows below.
             p, v, a, cons = build_drone_qp(scenario, corridor, drone)
             ref = cp.Parameter(p.shape)
+            # Trust region |p - p_ref| <= rho: the linearization is only trusted nearby.
             constraints += cons+[cp.abs(p-ref) <= self.radius]
             self.vars.append((p, v, a))
             self.reference.append(ref)
@@ -126,10 +129,14 @@ class JointProblem:
             k, tau = array[:, 0].astype(int), array[:, 1]
             (pi, vi, ai), (pj, vj, aj) = self.vars[i], self.vars[j]
             tau_col, half = tau[:, None], 0.5*(tau**2)[:, None]
+            # Relative position at time tau inside interval k: r + tau*dv + tau^2*da/2.
+            # It is affine in the variables, so samples may sit between knots.
             relative = (pi[k]-pj[k])+cp.multiply(tau_col, vi[k]-vj[k]) \
                 + cp.multiply(half, ai[k]-aj[k])
             direction = cp.Parameter((len(array), 3))
             slack = cp.Variable(len(array), nonneg=True)
+            # Linearized separation n^T (p_i - p_j) >= D - s. Since ||d|| >= n^T d (a convex
+            # function lies above its tangent), s = 0 implies the true ||p_i - p_j|| >= D.
             constraint = cp.sum(cp.multiply(direction, relative), axis=1) >= self.separation-slack
             constraints.append(constraint)
             self.separation_constraints[(i, j)] = constraint
@@ -137,6 +144,7 @@ class JointProblem:
             slacks.append(slack)
         self.slack_sum = cp.sum(cp.hstack(slacks)) if slacks else cp.Constant(0)
         self.effort = effort
+        # Slack keeps every subproblem feasible; the penalty pushes it to zero.
         self.problem = cp.Problem(cp.Minimize(effort+self.penalty*self.slack_sum), constraints)
         self.fallbacks = {pair: pair_fallback(scenario, *pair) for pair in self.samples}
 
@@ -145,6 +153,7 @@ class JointProblem:
         for drone in range(self.n):
             self.reference[drone].value = p[drone]
         for (i, j), array in self.samples.items():
+            # Re-linearize: n = d/|d| at the current trajectory, for every sample.
             d = positions_at(p[i], v[i], a[i], array)-positions_at(p[j], v[j], a[j], array)
             k, tau = array[:, 0].astype(int), array[:, 1][:, None]
             dv = (v[i][k]+tau*a[i][k])-(v[j][k]+tau*a[j][k])
@@ -212,6 +221,8 @@ def solve_scp(scenario, corridor, initial):
                 summary = {"converged": False, "reason": f"subproblem {status}"}
                 break
             continue
+        # Trust-region test: compare the true merit decrease (real distances) with the
+        # decrease the linearized QP predicted; accept if at least 10 % of it was real.
         new_effort = effort_of(candidate, dt)
         new_violation, worst = true_violation(candidate, samples, separation)
         actual = merit-(new_effort+penalty*new_violation)
@@ -264,7 +275,7 @@ def solve_scp(scenario, corridor, initial):
             rounds += 1
             joint = JointProblem(scenario, corridor, samples)
             continue
-        if worst > opts["scp_slack_tolerance"]:
+        if worst > opts["scp_slack_tolerance"]:  # still violating: make slack costlier
             penalty = min(penalty*10, opts["scp_penalty_max"])
         settled = (step <= opts["scp_step_tolerance_m"] or abs(new_effort-previous_effort)
                    <= opts["scp_objective_tolerance"]*max(1.0, previous_effort))
