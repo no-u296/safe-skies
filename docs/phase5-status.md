@@ -50,9 +50,10 @@ Statuses are honest: `optimal` only if every centering step converged and the ga
 met; otherwise `iteration_limit`. A budget-limited result is still strictly feasible and is
 still verified, but is not claimed to be near-optimal (its gap to the QP is reported).
 
-Not implemented: coordinate descent and steepest descent in other norms. Phase I uses an LP
-solver rather than a hand-written barrier Phase I. Confirm with the course materials which
-methods are expected.
+Since added in Phase 6 (`phase6-status.md`): cyclic coordinate descent, a Wolfe line search,
+pure Newton and equality-constrained Newton on the KKT system, and a KKT optimality
+certificate. Still not implemented: steepest descent in other norms. Phase I uses an LP
+solver rather than a hand-written barrier Phase I.
 
 ## Validation done during development
 
@@ -111,8 +112,23 @@ of `dla5-urban-n5` are the tracked `dla5-urban-n3` stops (nested stop sets). `--
 the existing instance unchanged. The N = 5 case uses `configs/dla5-urban-n5.json`, identical
 to the main config except for the instance ID. Five drones need five separated pads and may
 need longer launch-delay chains: if SCP or re-timing fails the summary records
-`status: failed` with the reason instead of hiding it. The case has not been run in the
-development sandbox, so no N = 5 result is claimed.
+`status: failed` with the reason instead of hiding it.
+
+**Measured result (16 November 2026, Python 3.14, full pipeline):** verified jointly feasible.
+
+| Measurement | Value |
+| --- | --- |
+| Independent J (original timing) | 165.7215 m²/s³; pair minima as low as 0.45 m |
+| Selected timing | drone 1 +16 s, then drone 2 +4 s (two greedy rounds) |
+| Independent J, same timing | 181.7314 |
+| Coordinated J | 186.4604; all 10 pairs ≥ 10 m |
+| Price of realism (same timing) | **+2.60 %** |
+| Against original-timing baseline | +12.5 % |
+| Wall time | about 15 min (launch-delay search dominates) |
+
+Unlike N = 3, re-timing alone raises the independent cost here (165.7 → 181.7): with five
+drones the cheap delays are used up and the remaining ones push drones off their best cell
+timing.
 
 ## Limits
 

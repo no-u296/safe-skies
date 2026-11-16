@@ -1,5 +1,17 @@
 # Safe Skies implementation plan
 
+## Implementation update — 16 November 2026 (Phase 6)
+
+See `phase6-status.md`. Added: a solver-independent KKT certificate for the easy QP; Newton
+decrement tracing, pure Newton, and equality-constrained Newton on the KKT system (feasible
+and infeasible start); barrier analyses (central path, μ trade-off, Phase I); Hessian
+conditioning, Wolfe line search and coordinate descent; shadow prices from duals; pads fixed
+across the D_safe sweep, free altitude vs fixed lanes and unknown-height robustness cases;
+early exit and parallel timing candidates (N=3 coordinated 98 s → 50 s); a LaTeX report
+draft (`report/`) and `scripts/collect_figures.py`. N=5 verified (+2.60 %). Not done: an
+active-set QP solver (OPT12), parameter citations. Remaining deliverables: the 10-minute
+presentation and the final report.
+
 ## Implementation update — Phase 5 (course methods, N = 5)
 
 The easy problem now also has the course-method solvers: dynamics and endpoint equalities

@@ -5,6 +5,10 @@
 **Team:** Amogh Gurudatta · Surya Kiran Basava · Varshini Praveen · Varshini Balaji
 **Status:** Part 1 (proposal and motivation presentation) is **done**. The team is now starting Part 2.
 
+**Phase 6 update (16 November 2026):** KKT certificates, equality-constrained Newton, barrier
+analyses, shadow prices, new sweep cases, faster SCP and a report draft; see `docs/phase6-status.md`.
+N = 5 is verified (price of realism +2.60 %).
+
 **Phase 5 update:** the course-method comparison (log-barrier + Newton / gradient descent, `descent.py`)
 and the N = 5 setup are implemented; see `docs/phase5-status.md`.
 
@@ -81,7 +85,7 @@ Each group identifies a problem with **real data**, formulates an optimization p
 | Mathematical formulation | 10% | **Part 2** | Formulate an **easy** and a **hard** problem on the same data: variables, objective, constraints in math form. Easy = LP or unconstrained convex. Hard = adds non-convexity or non-linear constraints |
 | Solution | 5% | **Part 2** | Implement and solve (Python recommended). **Verify** the solutions, for example report the final objective value and key variable values |
 | Analysis | 5% | **Part 2** | Compare easy and hard: how did the optimal solution change and what is the "price of realism"? Visualize and discuss trade-offs |
-| Presentation | — | mid-November | 10–15 min |
+| Presentation | — | from early November (sign up for a session early) | 10 min (Project Information.pdf) |
 | Final report and code | — | early December | Submit on LMS |
 
 **TODO: confirm with the TAs** whether the formulation is its own deliverable or is covered by the mid-November presentation along with solution and analysis. The handout lists them in sequence, but the exact format and date of the formulation milestone are not spelled out.
@@ -299,7 +303,7 @@ Report these real numbers in the formulation and the final report.
 
 **Step 6. Writing**
 - [ ] Mathematical formulation write-up (consider LaTeX).
-- [ ] Mid-November presentation (10–15 min) and final report plus code (early December).
+- [ ] Presentation (10 min, sessions from early November) and final report plus code (early December).
 - [ ] Confirm the milestone format with the TAs (§2).
 
 ---
