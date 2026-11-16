@@ -1,0 +1,6 @@
+# LaTeX build artifacts (rebuild with pdflatex main)
+*.aux
+*.log
+*.out
+*.toc
+*.pdf

@@ -1,0 +1,185 @@
+\documentclass[11pt,a4paper]{article}
+% Safe Skies — final report draft. Build: cd report && pdflatex main && pdflatex main
+% Figures come from ../outputs/figures (python scripts/collect_figures.py).
+% Every number here comes from a generated file named in the text; re-check after re-runs.
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,textcomp}
+% siunitx if installed (Overleaf has it); otherwise a minimal fallback with the same commands.
+\IfFileExists{siunitx.sty}{\usepackage{siunitx}}{%
+  \newcommand{\si}[1]{\ensuremath{\mathrm{##1}}}%
+  \newcommand{\SI}[2]{##1\,\si{##2}}%
+  \newcommand{\SIrange}[3]{##1--##2\,\si{##3}}}
+\graphicspath{{../outputs/figures/}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Dsafe}{D_{\mathrm{safe}}}
+
+\title{Safe Skies: Trajectory Optimization for Collision-Free Multi-Drone Delivery}
+\author{Amogh Gurudatta \and Surya Kiran Basava \and Varshini Praveen \and Varshini Balaji}
+\date{Optimization course project --- final report (draft)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We plan delivery-drone trajectories from a real Amazon depot (station DLA5, near 33.94\textdegree{}\,N, 117.30\textdegree{}\,W)
+to real customer stops through 1{,}510 OpenStreetMap buildings. The \emph{easy} problem
+flies each drone independently: a convex quadratic program (QP) minimizing control effort
+inside certified obstacle-free convex corridors. The \emph{hard} problem adds pairwise
+minimum separation, a non-convex constraint, solved by sequential convex programming
+(SCP) with launch re-timing. Independent flights come within \SI{1.95}{m} of each other;
+the coordinated solution keeps every pair at least \SI{10}{m} apart in continuous time at a
+price of realism of $+0.025\%$ for three drones and $+2.6\%$ for five. We certify the easy
+optimum with the KKT conditions, solve it from scratch with barrier and Newton methods, and
+read sensitivities from Lagrange multipliers.
+\end{abstract}
+
+\section{Data}
+\begin{itemize}
+  \item \textbf{Amazon Last Mile Routing Research Challenge} (Merchan et al., 2022;
+  CC~BY-NC~4.0): 9{,}164 routes in our copy (6{,}112 training, 3{,}052 of the published
+  3{,}072 evaluation). We use one real route from station DLA5 and pick stops
+  \SIrange{600}{1800}{m} from the depot, ranked by how many buildings the straight line
+  crosses (stops LY, HT, EN at 1.64, 1.09 and \SI{1.56}{km}; $N=5$ adds QS, SW).
+  \item \textbf{OpenStreetMap} (ODbL): 1{,}511 raw elements $\to$ 1{,}510 footprints in the
+  area. Heights: 728 explicit tags, 591 from \texttt{building:levels}$\times\SI{3}{m}$, and 191
+  unknown (modelled as \SI{20}{m}, editable, tested at 10 and \SI{30}{m}).
+  \item Projection: UTM zone 11N, depot at the origin; flat ground.
+\end{itemize}
+
+\section{Mathematical formulation}
+\subsection{Variables and dynamics}
+Horizon $T=\SI{240}{s}$, $K=240$ intervals, $\Delta t=\SI{1}{s}$. For drone $i$ and step $k$:
+position $p_i[k]\in\R^3$, velocity $v_i[k]\in\R^3$, acceleration (control)
+$a_i[k]\in\R^3$. With piecewise-constant acceleration the double integrator is exact:
+\begin{equation}
+p_i[k{+}1]=p_i[k]+\Delta t\,v_i[k]+\tfrac12\Delta t^2 a_i[k],\qquad
+v_i[k{+}1]=v_i[k]+\Delta t\,a_i[k].
+\end{equation}
+
+\subsection{Easy problem (per drone, convex QP)}
+\begin{align}
+\min_{p_i,v_i,a_i}\quad & J_i=\Delta t\sum_{k=0}^{K-1}\|a_i[k]\|_2^2 \\
+\text{s.t.}\quad & \text{dynamics (1)},\quad p_i[0]=s_i,\ p_i[K]=g_i,\ v_i[0]=v_i[K]=0,\\
+& \|v_i[k]\|_\infty\le v_{\max}=\SI{10}{m/s},\quad \|a_i[k]\|_\infty\le a_{\max}=\SI{3}{m/s^2},\\
+& A_{i,m(k)}\,c\le b_{i,m(k)}\quad \forall c\in\{p_i[k],\;p_i[k]+\tfrac{\Delta t}{2}v_i[k],\;p_i[k{+}1]\}.
+\end{align}
+The last line keeps the three Bézier control points of each constant-acceleration arc in its
+assigned convex prism $\mathcal C_{i,m(k)}$ (a polyhedron: OPT5). The arc lies in the convex
+hull of its control points, so the whole continuous path is obstacle-free, not just the
+samples. Cells come from a visibility-graph guide path around inflated buildings
+(\SI{3}{m} horizontal, \SI{2}{m} vertical margin) and are assigned to intervals before
+optimization, which is what keeps the problem convex. The objective is a convex quadratic
+(Hessian $2\Delta t I\succ0$: strictly convex, unique optimum); all constraints are affine
+or $\infty$-norm balls, so this is a convex QP (OPT6--7, OPT12). The easy problem is
+separable: $J_{\text{easy}}=\sum_i J_i$.
+
+\subsection{Hard problem (coordinated, non-convex)}
+Add, for every pair $i<j$ and every $t\in[0,T]$,
+\begin{equation}
+\|p_i(t)-p_j(t)\|_2\ \ge\ \Dsafe=\SI{10}{m}.
+\end{equation}
+The feasible set is the complement of a convex ball (a reverse-convex constraint), so the
+problem is non-convex.
+
+\section{Solution methods}
+\subsection{Easy problem}
+\begin{enumerate}
+  \item \textbf{Reference:} CVXPY + Clarabel (interior point), 0.5\,s for three drones.
+  \item \textbf{From scratch (course methods):} eliminate the dynamics ($p,v$ affine in $a$)
+  and the six endpoint equalities ($a=a_0+Nz$, $N$ an orthonormal null-space basis), giving
+  $\min \Delta t(\|a_0\|^2+\|z\|^2)$ s.t.\ $Gz\le h$ (714 variables, 7{,}170 inequalities).
+  Phase~I finds a strictly feasible start (a Chebyshev-centre LP); the log-barrier method
+  minimizes $t J(z)-\sum\log(h-Gz)$ for $t\leftarrow\mu t$, centering by Newton's method
+  (stopping on the decrement $\lambda^2/2$) or by gradient / coordinate descent with Armijo or
+  Wolfe line searches.
+  \item \textbf{Equality-constrained Newton:} without elimination, each Newton step solves the
+  KKT system $\begin{bmatrix}\nabla^2F & E^\top\\ E & 0\end{bmatrix}
+  \begin{bmatrix}\Delta a\\ \nu\end{bmatrix}=-\begin{bmatrix}\nabla F\\ Ea-e\end{bmatrix}$,
+  from a feasible or an infeasible start.
+\end{enumerate}
+
+\subsection{Hard problem: SCP}
+Starting from the independent solutions, each iteration linearizes the separation at sample
+times $\tau$ around the current trajectory, with $\hat n=\hat d/\|\hat d\|$:
+$\hat n^\top(p_i(\tau)-p_j(\tau))\ge \Dsafe-s$, $s\ge0$. Since $\hat n^\top d\le\|d\|$, zero
+slack implies the true constraint (an inner approximation). An $\infty$-norm trust region
+keeps each subproblem a QP; slack is penalized; steps are accepted by the ratio of actual to
+predicted merit decrease. The exact continuous check adds between-knot samples where the
+minimum still violates. When the fixed cell timing makes two drones share a narrow corridor
+at the same moment, SCP cannot separate them; an outer search then tries launch delays
+$\{2,4,8,16\}$\,s and keeps the cheapest verified result.
+
+\section{Verification}
+Solver-independent checks on every exported trajectory: dynamics residuals ($\sim10^{-12}$\,m),
+boundary states, limits, Bézier containment in each prism and a re-certification of every
+prism against all modelled buildings, and the exact continuous pairwise minimum (roots of
+the cubic derivative of the quartic squared distance on each interval). Optimality of the
+easy QP is certified by the KKT conditions (primal/dual feasibility, complementary
+slackness, stationarity; multipliers by nonnegative least squares): all three drones pass
+with relative stationarity $\le3\times10^{-5}$; only 28, 81 and 123 of 7{,}170 rows bind.
+
+\section{Results}
+\begin{table}[h]\centering
+\begin{tabular}{lrrl}\toprule
+Solution & $J$ (\si{m^2/s^3}) & Pair minima (m) & Joint feasibility\\\midrule
+Independent QPs & 89.1246 & 9.285, 1.946, 18.152 & fail\\
+Independent, same timing (drone 3 $+16$\,s) & 88.8042 & 9.285, 8.717, 10.643 & fail\\
+Coordinated SCP & 88.8259 & 10.000, 10.000, 11.389 & \textbf{pass}\\\bottomrule
+\end{tabular}
+\caption{Main scenario, $N=3$. Price of realism $+0.0245\%$ against the same-timing
+baseline (sources: \texttt{outputs/coordinated/dla5-urban-n3/metrics.json}).}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{03-separation.png}
+\caption{Pairwise distance in continuous time, independent vs coordinated.}
+\end{figure}
+
+\paragraph{Easy-problem methods} (\texttt{docs/phase5-results.md}, \texttt{docs/phase6-results.md}).
+Barrier + Newton matches Clarabel (gap $0.0000\%$, 179 iterations for three drones) and
+passes the KKT certificate; barrier + gradient descent exhausts its budget far from the
+optimum ($J=1325$, about $+1387\%$; the exact figure is machine-dependent) and fails it. The barrier Hessian's condition
+number grows from $3.1\times10^5$ to $5.1\times10^{11}$ along the central path, which
+explains the first-order stall. The KKT-system Newton reproduces the null-space Newton
+iterates (60 iterations on drone 1); the barrier parameter shows the textbook trade-off,
+best at $\mu=10$.
+
+\paragraph{Sensitivities (duality).} $\partial J/\partial v_{\max}=-1.92$ (finite difference
+$-2.00$) per m/s; the acceleration limit never binds (zero multipliers). One more metre of
+required separation costs $\partial J/\partial\Dsafe=0.043$\,\si{m^2/s^3} (backward finite
+difference 0.037), about $0.05\%$.
+
+\paragraph{Sweeps} (\texttt{outputs/experiments/summary.csv}). Fleet size: $+0.011\%$ ($N=2$),
+$+0.025\%$ ($N=3$), $+2.60\%$ ($N=5$, two launch delays). Horizon: $+0.28\%$ at \SI{270}{s} and
+$+5.3\%$ at \SI{300}{s}; 180 and \SI{210}{s} are infeasible even for single drones.
+
+\begin{table}[h]\centering
+\begin{tabular}{lrrr}\toprule
+Case ($N=3$, \SI{240}{s}) & $J$ indep. (same timing) & $J$ coord. & Price of realism\\\midrule
+$\Dsafe=5$, pads \SI{20}{m} apart & 90.5269 & 90.5269 & $0\%$\\
+$\Dsafe=10$, pads \SI{20}{m} apart & 90.5269 & 90.5296 & $+0.003\%$\\
+$\Dsafe=15$, pads \SI{20}{m} apart & 90.5269 & 92.0192 & $+1.65\%$\\
+$\Dsafe=20$, pads \SI{20}{m} apart & 90.5269 & 103.9156 & $+14.79\%$\\
+Free altitude, band 8--\SI{30}{m} & 87.5896 & 87.7403 & $+0.17\%$\\
+Fixed lanes 10/24/\SI{38}{m} & 36.4769 & 36.5062 & $+0.08\%$\\
+Unknown heights \SI{4}{m} (main: \SI{20}{m}) & 39.0571 & 39.3971 & $+0.87\%$\\\bottomrule
+\end{tabular}
+\caption{With pads fixed, only the separation requirement changes: coordination is nearly free
+until $\Dsafe$ exceeds what the $\le\SI{10}{m}$ corridors allow, then rises steeply. Free
+altitude resolves the conflict vertically without a launch delay. Unknown heights of 10, 20
+or \SI{30}{m} give identical results (any height $\ge\SI{6}{m}$ blocks the \SI{8}{m} floor).}
+\end{table}
+
+\section{Discussion: easy vs hard}
+Coordination is cheap when conflicts are brief and near the depot: a staggered launch plus
+small deviations resolve them for fractions of a percent. It becomes expensive when the
+separation is large relative to the corridor width or when drones share corridors for
+longer. The added realism also changes \emph{timing}, not only geometry: the best
+coordinated solution delays a launch. Limitations: local (not global) optimality of SCP,
+a heuristic timing search, flat terrain, assumed heights for 191 buildings, an effort proxy
+rather than battery energy, and parameters that are illustrative rather than vehicle specs.
+
+\section*{Reproducibility}
+Code, data and every figure: \texttt{bash scripts/run\_all.sh --with-n5}. Data: \copyright{}
+OpenStreetMap contributors (ODbL); Amazon Last Mile data, CC~BY-NC~4.0.
+\end{document}
