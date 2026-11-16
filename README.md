@@ -37,8 +37,8 @@ $$p_i[k+1] = p_i[k] + \Delta t\, v_i[k] + \frac{1}{2}\Delta t^2\, u_i[k], \qquad
 
 All trajectories satisfy:
 - **Boundary Conditions:** Rest-to-rest takeoff and landing ($p_i[0] = p_{i,\text{start}}$, $p_i[K] = p_{i,\text{goal}}$, $v_i[0] = v_i[K] = 0$).
-- **Velocity & Acceleration Limits:** $\Vert{}v_i[k]\Vert{}_\infty \le v_{\max} = 10.0\text{ m/s}$ and $\Vert{}u_i[k]\Vert{}_\infty \le u_{\max} = 3.0\text{ m/s}^2$.
-- **Convex Corridor Containment:** Each interval $k$ is assigned to a convex box $\mathcal{C}_{i, m(k)} = [\underline{x}_{i,m}, \overline{x}_{i,m}] \times [\underline{y}_{i,m}, \overline{y}_{i,m}] \times [\underline{z}_{i,m}, \overline{z}_{i,m}]$ such that $p_i[k], p_i[k+1] \in \mathcal{C}_{i, m(k)}$. Because $\mathcal{C}_{i,m}$ is convex and $p_i(t)$ is quadratic over $[t_k, t_{k+1}]$, vertex containment guarantees obstacle avoidance throughout the continuous interval (verified with exact parabolic altitude extrema checks).
+- **Velocity & Acceleration Limits:** $`\|v_i[k]\|_\infty \le v_{\max} = 10.0\text{ m/s}`$ and $`\|u_i[k]\|_\infty \le u_{\max} = 3.0\text{ m/s}^2`$.
+- **Convex Corridor Containment:** Each interval $`k`$ is assigned to a convex box $`\mathcal{C}_{i, m(k)} = [\underline{x}_{i,m}, \overline{x}_{i,m}] \times [\underline{y}_{i,m}, \overline{y}_{i,m}] \times [\underline{z}_{i,m}, \overline{z}_{i,m}]`$ such that $`p_i[k], p_i[k+1] \in \mathcal{C}_{i, m(k)}`$. Because $`\mathcal{C}_{i,m}`$ is convex and $`p_i(t)`$ is quadratic over $`[t_k, t_{k+1}]`$, vertex containment guarantees obstacle avoidance throughout the continuous interval (verified with exact parabolic altitude extrema checks).
 
 ### Easy Problem: Independent Convex QP
 Ignoring inter-drone separation yields $N$ separable strictly convex Quadratic Programs minimizing total squared-acceleration control effort (an energy proxy):
