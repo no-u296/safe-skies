@@ -7,7 +7,9 @@ from safe_skies.descent import (
     BarrierError,
     ReducedProblem,
     response_matrices,
+    solve_active_set,
     solve_barrier,
+    solve_barrier_kkt,
     solve_easy_barrier,
 )
 from safe_skies.solvers import solve_independent
@@ -120,3 +122,82 @@ def test_iteration_budget_is_reported_not_hidden():
     _, record = solve_barrier(problem, "gradient", max_gradient_iterations=5, max_stages=2)
     assert record["status"] == "iteration_limit"
     assert len(record["trace"]["objective"]) == record["iterations"]
+
+
+def limited():
+    free, _ = solve_easy_barrier(*case(), "newton")
+    return case(amax=0.9*np.abs(free["acceleration_m_s2"]).max())
+
+
+def test_equality_constrained_newton_on_the_kkt_system_matches_the_null_space_route():
+    scenario, corridor = limited()
+    problem = ReducedProblem(scenario, corridor, 0)
+    z, reduced = solve_barrier(problem, "newton")
+    a, kkt = solve_barrier_kkt(problem)
+    assert kkt["status"] == "optimal" and kkt["iterations"] == reduced["iterations"]
+    assert np.allclose(a, problem.a0+problem.basis@z, atol=1e-8)
+    assert np.allclose(kkt["trace"]["objective"], reduced["trace"]["objective"], rtol=1e-9)
+    assert kkt["final_equality_residual"] < 1e-9
+    p, v, _ = problem.trajectory_from_accelerations(a)
+    assert np.allclose(p[-1], scenario["goals_m"][0], atol=1e-8) and np.allclose(v[-1], 0, atol=1e-8)
+
+
+def test_infeasible_start_newton_drives_the_equality_residual_to_zero():
+    scenario, corridor = limited()
+    problem = ReducedProblem(scenario, corridor, 0)
+    _, record = solve_barrier_kkt(problem, infeasible_start=True)
+    residuals = record["trace"]["equality_residual"]
+    assert record["status"] == "optimal" and residuals[-1] < 1e-9
+    assert residuals[0] > 1e-6  # it really started off the equality set
+    assert record["objective"] == pytest.approx(reference(scenario, corridor), rel=1e-5)
+
+
+def test_newton_decrement_is_logged_and_pure_newton_reaches_the_optimum():
+    scenario, corridor = limited()
+    problem = ReducedProblem(scenario, corridor, 0)
+    _, damped = solve_barrier(problem, "newton", record_condition=True)
+    _, pure = solve_barrier(problem, "newton", line_search="none")
+    assert len(damped["trace"]["decrement"]) == damped["iterations"]
+    assert pure["objective"] == pytest.approx(damped["objective"], rel=1e-8)
+    conditions = [stage["hessian_condition"] for stage in damped["central_path"]]
+    assert conditions[-1] > conditions[0]  # the barrier Hessian worsens as t grows
+    gaps = [stage["objective"]-reference(scenario, corridor) for stage in damped["central_path"]]
+    bounds = [stage["gap_bound"] for stage in damped["central_path"]]
+    assert all(g <= b*(1+1e-6)+1e-12 for g, b in zip(gaps, bounds, strict=True))
+    with pytest.raises(ValueError):
+        solve_barrier(problem, "newton", line_search="exact")
+
+
+@pytest.mark.parametrize("method,search", [("gradient", "wolfe"), ("coordinate", "armijo")])
+def test_first_order_variants_reach_the_optimum_on_a_small_case(method, search):
+    scenario, corridor = case(intervals=10, duration=10.0)
+    expected = 12*10**2/(10*(10**2-1))
+    trajectory, records = solve_easy_barrier(scenario, corridor, method, line_search=search)
+    assert records[0]["objective"] == pytest.approx(expected, rel=1e-3)
+    assert verify(scenario, corridor, BUILDINGS, trajectory)["independent_feasible"]
+
+
+def test_active_set_method_matches_the_qp_and_certifies_its_working_set():
+    from safe_skies.verification import kkt_certificate
+
+    scenario, corridor = limited()
+    problem = ReducedProblem(scenario, corridor, 0)
+    z, record = solve_active_set(problem)
+    assert record["status"] == "optimal" and record["max_violation"] <= 1e-9
+    assert record["objective"] == pytest.approx(reference(scenario, corridor), rel=1e-7)
+    assert record["working_set_size"] > 0  # the acceleration limit really binds
+    trajectory = {"acceleration_m_s2": problem.accelerations(z)[None]}
+    assert kkt_certificate(scenario, corridor, trajectory, 0)["certified"]
+
+
+def test_active_set_on_an_unconstrained_case_stops_with_an_empty_working_set():
+    scenario, corridor = case(intervals=10, duration=10.0)
+    _, record = solve_active_set(ReducedProblem(scenario, corridor, 0))
+    assert record["status"] == "optimal" and record["working_set_size"] == 0
+    assert record["objective"] == pytest.approx(12*10**2/(10*(10**2-1)), rel=1e-9)
+
+
+def test_active_set_reports_its_budget():
+    scenario, corridor = limited()
+    _, record = solve_active_set(ReducedProblem(scenario, corridor, 0), max_iterations=1)
+    assert record["status"] == "iteration_limit" and record["iterations"] == 1
