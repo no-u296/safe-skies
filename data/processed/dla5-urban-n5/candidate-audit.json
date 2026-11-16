@@ -1,0 +1,508 @@
+[
+  {
+    "stop_id": "LY",
+    "lat": 33.951319,
+    "lng": -117.289998,
+    "xy_m": [
+      686.4271441290039,
+      1489.794323747512
+    ],
+    "distance_m": 1640.3259893287695,
+    "direct_footprint_intersections": 21
+  },
+  {
+    "stop_id": "HT",
+    "lat": 33.946034,
+    "lng": -117.303978,
+    "xy_m": [
+      -607.074320373591,
+      907.545307429973
+    ],
+    "distance_m": 1091.8689094828287,
+    "direct_footprint_intersections": 19
+  },
+  {
+    "stop_id": "VX",
+    "lat": 33.951328,
+    "lng": -117.289237,
+    "xy_m": [
+      756.7470625518472,
+      1490.5937134628184
+    ],
+    "distance_m": 1671.6864943211463,
+    "direct_footprint_intersections": 18
+  },
+  {
+    "stop_id": "EN",
+    "lat": 33.949579,
+    "lng": -117.287964,
+    "xy_m": [
+      873.8291015389259,
+      1296.3377962838858
+    ],
+    "distance_m": 1563.3518416436166,
+    "direct_footprint_intersections": 17
+  },
+  {
+    "stop_id": "UP",
+    "lat": 33.951329,
+    "lng": -117.289702,
+    "xy_m": [
+      713.7809496141854,
+      1490.8258259491995
+    ],
+    "distance_m": 1652.8898594126715,
+    "direct_footprint_intersections": 17
+  },
+  {
+    "stop_id": "QS",
+    "lat": 33.945275,
+    "lng": -117.30641,
+    "xy_m": [
+      -832.0587008667644,
+      824.0576457958668
+    ],
+    "distance_m": 1171.0647656225997,
+    "direct_footprint_intersections": 16
+  },
+  {
+    "stop_id": "GW",
+    "lat": 33.94625,
+    "lng": -117.30502,
+    "xy_m": [
+      -703.290889227821,
+      931.7806324446574
+    ],
+    "distance_m": 1167.4044808333679,
+    "direct_footprint_intersections": 15
+  },
+  {
+    "stop_id": "SW",
+    "lat": 33.949721,
+    "lng": -117.290001,
+    "xy_m": [
+      685.6490926566767,
+      1312.612602149602
+    ],
+    "distance_m": 1480.9005778859273,
+    "direct_footprint_intersections": 15
+  },
+  {
+    "stop_id": "JQ",
+    "lat": 33.949884,
+    "lng": -117.287084,
+    "xy_m": [
+      955.2381962661166,
+      1329.9275899254717
+    ],
+    "distance_m": 1637.4331760565735,
+    "direct_footprint_intersections": 14
+  },
+  {
+    "stop_id": "NF",
+    "lat": 33.951004,
+    "lng": -117.286284,
+    "xy_m": [
+      1029.5067037306726,
+      1453.9039907455444
+    ],
+    "distance_m": 1781.4939986798202,
+    "direct_footprint_intersections": 14
+  },
+  {
+    "stop_id": "PR",
+    "lat": 33.944919,
+    "lng": -117.305173,
+    "xy_m": [
+      -717.8680105865351,
+      784.2445450620726
+    ],
+    "distance_m": 1063.190475447879,
+    "direct_footprint_intersections": 13
+  },
+  {
+    "stop_id": "TK",
+    "lat": 33.951017,
+    "lng": -117.290841,
+    "xy_m": [
+      608.4382317882846,
+      1456.5297733875923
+    ],
+    "distance_m": 1578.504375244543,
+    "direct_footprint_intersections": 13
+  },
+  {
+    "stop_id": "MV",
+    "lat": 33.945287,
+    "lng": -117.301279,
+    "xy_m": [
+      -357.91189387632767,
+      823.9841091101989
+    ],
+    "distance_m": 898.3600257381602,
+    "direct_footprint_intersections": 12
+  },
+  {
+    "stop_id": "SB",
+    "lat": 33.948649,
+    "lng": -117.288659,
+    "xy_m": [
+      809.319030369632,
+      1193.4020690429024
+    ],
+    "distance_m": 1441.9451415758929,
+    "direct_footprint_intersections": 12
+  },
+  {
+    "stop_id": "ML",
+    "lat": 33.950642,
+    "lng": -117.291458,
+    "xy_m": [
+      551.3085310742026,
+      1415.1124428776093
+    ],
+    "distance_m": 1518.7114019530604,
+    "direct_footprint_intersections": 12
+  },
+  {
+    "stop_id": "AI",
+    "lat": 33.950852,
+    "lng": -117.287752,
+    "xy_m": [
+      893.8143845137092,
+      1437.4300799211487
+    ],
+    "distance_m": 1692.6634008643719,
+    "direct_footprint_intersections": 12
+  },
+  {
+    "stop_id": "TF",
+    "lat": 33.951682,
+    "lng": -117.291353,
+    "xy_m": [
+      561.3381900171516,
+      1530.3976710378192
+    ],
+    "distance_m": 1630.0974188954822,
+    "direct_footprint_intersections": 11
+  },
+  {
+    "stop_id": "YV",
+    "lat": 33.945641,
+    "lng": -117.301832,
+    "xy_m": [
+      -408.89776922931196,
+      863.3849706216715
+    ],
+    "distance_m": 955.3172212286829,
+    "direct_footprint_intersections": 10
+  },
+  {
+    "stop_id": "NG",
+    "lat": 33.945695,
+    "lng": -117.301866,
+    "xy_m": [
+      -412.0219956350629,
+      869.3816049727611
+    ],
+    "distance_m": 962.0740615732834,
+    "direct_footprint_intersections": 10
+  },
+  {
+    "stop_id": "PU",
+    "lat": 33.945697,
+    "lng": -117.301866,
+    "xy_m": [
+      -412.02134322555503,
+      869.603360215202
+    ],
+    "distance_m": 962.2741768181046,
+    "direct_footprint_intersections": 10
+  },
+  {
+    "stop_id": "PJ",
+    "lat": 33.945792,
+    "lng": -117.301909,
+    "xy_m": [
+      -415.9638520841254,
+      880.1484252880327
+    ],
+    "distance_m": 973.492258201198,
+    "direct_footprint_intersections": 10
+  },
+  {
+    "stop_id": "CS",
+    "lat": 33.950595,
+    "lng": -117.294264,
+    "xy_m": [
+      292.0145026704995,
+      1410.6413366617635
+    ],
+    "distance_m": 1440.5490100891348,
+    "direct_footprint_intersections": 10
+  },
+  {
+    "stop_id": "OB",
+    "lat": 33.943593,
+    "lng": -117.303916,
+    "xy_m": [
+      -602.1467610438704,
+      636.8760819933377
+    ],
+    "distance_m": 876.4655530314974,
+    "direct_footprint_intersections": 9
+  },
+  {
+    "stop_id": "FK",
+    "lat": 33.948893,
+    "lng": -117.287141,
+    "xy_m": [
+      949.6637264101882,
+      1220.0625964594074
+    ],
+    "distance_m": 1546.0963529284181,
+    "direct_footprint_intersections": 9
+  },
+  {
+    "stop_id": "KX",
+    "lat": 33.943004,
+    "lng": -117.305907,
+    "xy_m": [
+      -786.3284207193065,
+      572.1159050110728
+    ],
+    "distance_m": 972.4345705483519,
+    "direct_footprint_intersections": 8
+  },
+  {
+    "stop_id": "IM",
+    "lat": 33.946998,
+    "lng": -117.291366,
+    "xy_m": [
+      558.6620485710446,
+      1011.0501855318435
+    ],
+    "distance_m": 1155.1301927391437,
+    "direct_footprint_intersections": 8
+  },
+  {
+    "stop_id": "TU",
+    "lat": 33.949341,
+    "lng": -117.29601,
+    "xy_m": [
+      130.27991907252,
+      1272.064856865909
+    ],
+    "distance_m": 1278.7188343755745,
+    "direct_footprint_intersections": 8
+  },
+  {
+    "stop_id": "GM",
+    "lat": 33.94953,
+    "lng": -117.29426,
+    "xy_m": [
+      292.04541665822035,
+      1292.5555574088357
+    ],
+    "distance_m": 1325.1378774978623,
+    "direct_footprint_intersections": 8
+  },
+  {
+    "stop_id": "MI",
+    "lat": 33.947794,
+    "lng": -117.28903,
+    "xy_m": [
+      774.7701542797149,
+      1098.6982203726657
+    ],
+    "distance_m": 1344.398219060363,
+    "direct_footprint_intersections": 8
+  },
+  {
+    "stop_id": "HJ",
+    "lat": 33.949171,
+    "lng": -117.285234,
+    "xy_m": [
+      1125.9629688097048,
+      1250.3950356622227
+    ],
+    "distance_m": 1682.6408863270544,
+    "direct_footprint_intersections": 8
+  },
+  {
+    "stop_id": "KV",
+    "lat": 33.948939,
+    "lng": -117.295055,
+    "xy_m": [
+      218.39667606900912,
+      1227.2378431037068
+    ],
+    "distance_m": 1246.519085960512,
+    "direct_footprint_intersections": 7
+  },
+  {
+    "stop_id": "PH",
+    "lat": 33.948378,
+    "lng": -117.287139,
+    "xy_m": [
+      949.6887219225755,
+      1162.9601057954133
+    ],
+    "distance_m": 1501.4609139829827,
+    "direct_footprint_intersections": 7
+  },
+  {
+    "stop_id": "RK",
+    "lat": 33.948206,
+    "lng": -117.295039,
+    "xy_m": [
+      219.64141450478928,
+      1145.9602763443254
+    ],
+    "distance_m": 1166.8193116009124,
+    "direct_footprint_intersections": 6
+  },
+  {
+    "stop_id": "UH",
+    "lat": 33.949686,
+    "lng": -117.292916,
+    "xy_m": [
+      416.2842612019158,
+      1309.497087683063
+    ],
+    "distance_m": 1374.0724903638993,
+    "direct_footprint_intersections": 6
+  },
+  {
+    "stop_id": "KQ",
+    "lat": 33.947978,
+    "lng": -117.288294,
+    "xy_m": [
+      842.8373641595244,
+      1118.90835544141
+    ],
+    "distance_m": 1400.8321563627728,
+    "direct_footprint_intersections": 6
+  },
+  {
+    "stop_id": "NR",
+    "lat": 33.948387,
+    "lng": -117.286044,
+    "xy_m": [
+      1050.873988808191,
+      1163.6753662186675
+    ],
+    "distance_m": 1567.9529643129565,
+    "direct_footprint_intersections": 6
+  },
+  {
+    "stop_id": "KT",
+    "lat": 33.947108,
+    "lng": -117.282538,
+    "xy_m": [
+      1374.4521670524846,
+      1020.9652405362576
+    ],
+    "distance_m": 1712.1590994701776,
+    "direct_footprint_intersections": 6
+  },
+  {
+    "stop_id": "YP",
+    "lat": 33.942505,
+    "lng": -117.305687,
+    "xy_m": [
+      -766.1630526658264,
+      516.7274044826627
+    ],
+    "distance_m": 924.128256149333,
+    "direct_footprint_intersections": 5
+  },
+  {
+    "stop_id": "RE",
+    "lat": 33.947425,
+    "lng": -117.294734,
+    "xy_m": [
+      247.57596791669494,
+      1059.2838416974992
+    ],
+    "distance_m": 1087.8309230626332,
+    "direct_footprint_intersections": 5
+  },
+  {
+    "stop_id": "XP",
+    "lat": 33.948819,
+    "lng": -117.294458,
+    "xy_m": [
+      273.5233872635872,
+      1213.774037704803
+    ],
+    "distance_m": 1244.2115808761655,
+    "direct_footprint_intersections": 5
+  },
+  {
+    "stop_id": "GJ",
+    "lat": 33.94247,
+    "lng": -117.305001,
+    "xy_m": [
+      -702.7809833431966,
+      512.6580504644662
+    ],
+    "distance_m": 869.8961933787604,
+    "direct_footprint_intersections": 4
+  },
+  {
+    "stop_id": "EZ",
+    "lat": 33.947663,
+    "lng": -117.294731,
+    "xy_m": [
+      247.92898865923053,
+      1085.671920585446
+    ],
+    "distance_m": 1113.621256336857,
+    "direct_footprint_intersections": 4
+  },
+  {
+    "stop_id": "ZY",
+    "lat": 33.948071,
+    "lng": -117.295935,
+    "xy_m": [
+      136.8039783470449,
+      1131.2302455110475
+    ],
+    "distance_m": 1139.472332639351,
+    "direct_footprint_intersections": 4
+  },
+  {
+    "stop_id": "PL",
+    "lat": 33.943258,
+    "lng": -117.300064,
+    "xy_m": [
+      -246.29469927604077,
+      598.6844765646383
+    ],
+    "distance_m": 647.3671148358945,
+    "direct_footprint_intersections": 3
+  },
+  {
+    "stop_id": "TD",
+    "lat": 33.946857,
+    "lng": -117.285616,
+    "xy_m": [
+      1089.9506873933715,
+      993.9224661197513
+    ],
+    "distance_m": 1475.0845296479965,
+    "direct_footprint_intersections": 3
+  },
+  {
+    "stop_id": "OK",
+    "lat": 33.947049,
+    "lng": -117.288228,
+    "xy_m": [
+      848.6466969973408,
+      1015.8859281828627
+    ],
+    "distance_m": 1323.7165238087998,
+    "direct_footprint_intersections": 2
+  }
+]

@@ -1,5 +1,11 @@
-"""Select farther, building-constrained real stops using the expanded DLA5 cache."""
+"""Select farther, building-constrained real stops using the expanded DLA5 cache.
 
+`--n 3` (default) rebuilds the tracked main instance `dla5-urban-n3`. `--n 5` writes
+`dla5-urban-n5`: the same ranking and spacing rule, so its first three stops are exactly the
+n3 stops (nested stop sets, as the experiments require).
+"""
+
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +17,7 @@ from safe_skies.geometry import reconstruct_buildings
 from safe_skies.planning import map_domain
 
 
-def prepare():
+def prepare(n=3):
     base = json.loads(Path("data/processed/dla5-n2-87ff14688b/instance.json").read_text())
     cache = Path("data/raw/osm/dla5-expanded")
     if not (cache/"buildings.json").exists():
@@ -48,11 +54,11 @@ def prepare():
     for stop in candidates:
         if all(Point(stop["xy_m"]).distance(Point(s["xy_m"])) >= 150 for s in selected):
             selected.append(stop)
-        if len(selected) == 3:
+        if len(selected) == n:
             break
-    if len(selected) < 3:
-        raise ValueError("Expanded cache does not contain three suitable separated real stops")
-    base.update(instance_id="dla5-urban-n3", stops=selected,
+    if len(selected) < n:
+        raise ValueError(f"Expanded cache does not contain {n} suitable separated real stops")
+    base.update(instance_id=f"dla5-urban-n{n}", stops=selected,
                 osm_source_sha256=manifest["sha256"],
                 selection_rule="Same real route; 600–1800 m away; maximize direct footprint intersections;"
                                " deterministic ties; minimum 150 m between selected stops",
@@ -60,7 +66,7 @@ def prepare():
                 endpoint_building_overlap={}, unresolved=[])
     summary.update(source_sha256=manifest["sha256"], covers_proposed_instance=True,
                    crs_epsg=base["crs_epsg"], origin_easting_northing_m=list(origin))
-    directory = Path("data/processed/dla5-urban-n3")
+    directory = Path(f"data/processed/dla5-urban-n{n}")
     directory.mkdir(parents=True, exist_ok=True)
     for name, value in (("instance.json", base), ("buildings.local.json", buildings),
                         ("summary.json", summary), ("candidate-audit.json", candidates)):
@@ -71,4 +77,9 @@ def prepare():
 
 
 if __name__ == "__main__":
-    prepare()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--n", type=int, default=3, help="number of stops/drones (3 or 5)")
+    arguments = parser.parse_args()
+    if arguments.n < 2:
+        parser.error("--n must be at least 2")
+    prepare(arguments.n)

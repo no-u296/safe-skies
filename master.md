@@ -5,6 +5,9 @@
 **Team:** Amogh Gurudatta · Surya Kiran Basava · Varshini Praveen · Varshini Balaji
 **Status:** Part 1 (proposal and motivation presentation) is **done**. The team is now starting Part 2.
 
+**Phase 5 update:** the course-method comparison (log-barrier + Newton / gradient descent, `descent.py`)
+and the N = 5 setup are implemented; see `docs/phase5-status.md`.
+
 **Current implementation (7 November 2026):** read `README.md`, `docs/phase4-status.md` (hard problem,
 SCP: verified, price of realism +0.025 %) and `docs/phase3-status.md` first.
 All datasets are tracked in `data/`; `bash scripts/setup.sh` builds the environment (Python 3.11+,

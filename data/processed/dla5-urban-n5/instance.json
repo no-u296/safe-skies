@@ -1,0 +1,94 @@
+{
+  "route_id": "RouteID_168613ad-a0f2-45f8-92d4-3b49af746dfc",
+  "station_code": "DLA5",
+  "depot": {
+    "stop_id": "KY",
+    "lat": 33.937865,
+    "lng": -117.29738,
+    "xy_m": [
+      0.0,
+      0.0
+    ]
+  },
+  "stops": [
+    {
+      "stop_id": "LY",
+      "lat": 33.951319,
+      "lng": -117.289998,
+      "xy_m": [
+        686.4271441290039,
+        1489.794323747512
+      ],
+      "distance_m": 1640.3259893287695,
+      "direct_footprint_intersections": 21
+    },
+    {
+      "stop_id": "HT",
+      "lat": 33.946034,
+      "lng": -117.303978,
+      "xy_m": [
+        -607.074320373591,
+        907.545307429973
+      ],
+      "distance_m": 1091.8689094828287,
+      "direct_footprint_intersections": 19
+    },
+    {
+      "stop_id": "EN",
+      "lat": 33.949579,
+      "lng": -117.287964,
+      "xy_m": [
+        873.8291015389259,
+        1296.3377962838858
+      ],
+      "distance_m": 1563.3518416436166,
+      "direct_footprint_intersections": 17
+    },
+    {
+      "stop_id": "QS",
+      "lat": 33.945275,
+      "lng": -117.30641,
+      "xy_m": [
+        -832.0587008667644,
+        824.0576457958668
+      ],
+      "distance_m": 1171.0647656225997,
+      "direct_footprint_intersections": 16
+    },
+    {
+      "stop_id": "SW",
+      "lat": 33.949721,
+      "lng": -117.290001,
+      "xy_m": [
+        685.6490926566767,
+        1312.612602149602
+      ],
+      "distance_m": 1480.9005778859273,
+      "direct_footprint_intersections": 15
+    }
+  ],
+  "crs_epsg": 32611,
+  "origin_easting_northing_m": [
+    472517.5754655468,
+    3755306.424817893
+  ],
+  "schema_version": 1,
+  "status": "building_constrained_data_instance",
+  "source_file": "data/raw/amazon/merged_route_data.json.gz",
+  "source_sha256": "9e566c92697676d301048cfa3eac13255bc8a124d1ac885f68f523cb637ea33b",
+  "selection_rule": "Same real route; 600\u20131800 m away; maximize direct footprint intersections; deterministic ties; minimum 150 m between selected stops",
+  "min_stop_distance_m_assumption": 100,
+  "margin_m": 250,
+  "horizontal_units": "metres",
+  "bbox_south_west_north_east": [
+    33.932,
+    -117.307,
+    33.952,
+    -117.282
+  ],
+  "unresolved": [],
+  "instance_id": "dla5-urban-n5",
+  "buildings_status": "geometry_prepared",
+  "osm_source_sha256": "0fd6297767365cbde28acd1042acb76135a7eb5fcb1430a037b69231fbbc469c",
+  "endpoint_building_overlap": {}
+}

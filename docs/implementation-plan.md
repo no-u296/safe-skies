@@ -1,5 +1,16 @@
 # Safe Skies implementation plan
 
+## Implementation update — Phase 5 (course methods, N = 5)
+
+The easy problem now also has the course-method solvers: dynamics and endpoint equalities
+eliminated, a Chebyshev-center Phase I, and a log-barrier method centered by Newton or by
+gradient descent (`descent.py`, `scripts/compare_easy_methods.py`, `phase5-status.md`). They are
+validated against an independent SciPy reference and are intended to be checked against the
+CVXPY QP and the continuous verifier in the project environment. The N = 5 instance builder
+and experiment case exist but have not been run. Remaining: run the real-scenario comparison
+and the N = 5 case, record the results in `phase5-status.md`, then the final report and
+presentation.
+
 ## Implementation update — 7 November 2026 (Phase 4)
 
 Phase 4 (coordinated SCP) is implemented and verified; see `phase4-status.md`. On

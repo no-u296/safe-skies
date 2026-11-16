@@ -159,5 +159,5 @@ covers the toggle and conflict listing.
 - **Timing search:** the delay search is a heuristic over a small set.
 - **Pad selection:** it depends on D_safe, as noted above.
 - **Not modeled:** wind, terrain, battery physics and route assignment.
-- **Still open:** the course-method comparison for the easy problem (barrier method with
-  gradient descent and Newton). It needs its own plan.
+- **Course-method comparison:** now implemented; see `phase5-status.md`.
+- **Still open:** run the N = 5 case (`run_experiments.py --include-n5`).
