@@ -27,7 +27,10 @@ easy-problem solution without trusting any solver.
 
 Results:
 - **Main scenario, Clarabel:** all three independent QPs are certified, with relative
-  stationarity 1e-5 to 3e-5. Only 28, 81 and 123 of the 7,170 rows per drone actually bind.
+  stationarity about 1e-10 and duality gap about 1e-9 · J. Only 42, 116 and 83 of the 7,170 rows
+  per drone are tight (slack ≤ 1e-6) at the optimum. The multipliers are not unique, because
+  many tight rows are redundant (neighbouring intervals share knots), so we report tight rows
+  rather than a count of "binding" multipliers.
 - **Comparison table:** the QP and barrier + Newton are certified. Budget-limited gradient
   descent is feasible but fails stationarity, so its suboptimality is visible from the
   conditions alone.

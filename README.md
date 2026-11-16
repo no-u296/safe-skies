@@ -3,7 +3,7 @@
 **Course Project:** Optimization Methods  
 **Authors:** Amogh Gurudatta, Surya Kiran Basava, Varshini Praveen, and Varshini Balaji  
 
-Safe Skies is an end-to-end trajectory optimization, continuous-time verification, and interactive 3D visualization framework for autonomous multi-drone urban package delivery. Grounded in real depot and dropoff coordinates from the Amazon Last-Mile Routing Research Challenge (DLA5, Riverside/Los Angeles metropolitan area) and 1,510 reconstructed 3D building geometries from OpenStreetMap (OSM), the system systematically quantifies the **"Price of Realism"**—the additional control effort required when transitioning from idealized independent flight plans to jointly coordinated, collision-free multi-drone trajectories.
+Safe Skies is an end-to-end trajectory optimization, continuous-time verification, and interactive 3D visualization framework for autonomous multi-drone urban package delivery. Grounded in real depot and dropoff coordinates from the Amazon Last-Mile Routing Research Challenge (DLA5, Southern California, about 33.94° N, 117.30° W) and 1,510 reconstructed 3D building geometries from OpenStreetMap (OSM), the system systematically quantifies the **"Price of Realism"**—the additional control effort required when transitioning from idealized independent flight plans to jointly coordinated, collision-free multi-drone trajectories.
 
 ---
 
@@ -89,7 +89,7 @@ Comparing commercial/open-source interior-point solvers against custom course im
 Measured on Linux, Python 3.14, 16 November 2026 (`docs/phase5-results.md`). Budget-limited gradient descent on this badly conditioned barrier problem is sensitive to floating-point details, so its J and iteration count vary between machines (an earlier Windows run gave 1293.9 / 26,354); the conclusion does not.
 
 ### Course-Method Analyses, Certificates and Sensitivities ([Phase 6](docs/phase6-status.md))
-- **KKT optimality certificate** (`verification.kkt_certificate`): primal/dual feasibility, complementary slackness and stationarity checked independently of any solver. All three Clarabel QPs pass (relative stationarity ≤ 3e-5; only 28 / 81 / 123 of 7,170 rows bind); budget-limited gradient descent fails stationarity.
+- **KKT optimality certificate** (`verification.kkt_certificate`): primal/dual feasibility, complementary slackness and stationarity checked independently of any solver. All three Clarabel QPs pass (relative stationarity ~1e-10, duality gap ~1e-9·J; only 42 / 116 / 83 of 7,170 rows are tight at the optimum); budget-limited gradient descent fails stationarity.
 - **Equality-constrained Newton on the KKT system** (`descent.solve_barrier_kkt`) reproduces the null-space Newton iterates (60 iterations on drone 1, J equal to 1e-8); an infeasible start drives the equality residual to below 1e-12.
 - **Barrier method:** suboptimality stays below m/t along the central path; total Newton iterations vs μ = 2/5/10/50/100: 108/65/**60**/63/66 (textbook trade-off). Phase I reports no interior point on a 180 s horizon.
 - **First-order methods** (synthetic case): Wolfe line search 16,825 vs Armijo 23,309 iterations; cyclic coordinate descent 22,166 sweeps; Newton 43.
