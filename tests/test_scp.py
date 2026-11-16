@@ -98,3 +98,27 @@ def test_retime_launch_preserves_horizon_and_minimum_cell_intervals():
         retime_launch(corridors, 0, 100)
     with pytest.raises(ValueError):
         retime_launch(corridors, 0, -1)
+
+
+
+def test_separation_multipliers_are_nonnegative_and_price_the_conflict():
+    from safe_skies.scp import JointProblem, initial_samples, separation_multipliers
+
+    scenario, corridor, _ = crossing_case()
+    baseline, _ = solve_independent(scenario, corridor)
+    trajectory, _, summary = solve_scp(scenario, corridor, baseline)
+    assert summary["converged"]
+    samples = initial_samples(trajectory, scenario["dt_s"], 10.0, 5.0)
+    joint = JointProblem(scenario, corridor, samples)
+    joint.solve(trajectory, 1e3, 1e7, "CLARABEL")
+    multipliers = separation_multipliers(joint)[(0, 1)]
+    assert np.all(multipliers >= -1e-8) and multipliers.sum() > 0  # the crossing costs effort
+
+
+def test_stalled_scp_exits_early_with_a_reason():
+    scenario, corridor, _ = crossing_case(y_half=1.0, z=(29.0, 31.0), offset=0.5)
+    scenario["config"]["scp_max_iterations"] = 60
+    baseline, _ = solve_independent(scenario, corridor)
+    _, history, summary = solve_scp(scenario, corridor, baseline)
+    assert not summary["separation_satisfied"]
+    assert len(history) < 60 and summary["reason"] != "iteration limit"

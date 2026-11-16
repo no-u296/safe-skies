@@ -28,7 +28,10 @@ from safe_skies.verification import pairwise_separation
 DEFAULTS = {"scp_max_iterations": 50, "scp_trust_region_m": 20.0, "scp_penalty": 1e3,
             "scp_penalty_max": 1e7, "scp_activity_buffer_m": 5.0,
             "scp_refinement_rounds": 10, "scp_slack_tolerance": 1e-6,
-            "scp_step_tolerance_m": 1e-3, "scp_objective_tolerance": 1e-6}
+            "scp_step_tolerance_m": 1e-3, "scp_objective_tolerance": 1e-6,
+            "scp_stall_iterations": 5, "scp_stall_improvement_m": 1e-3,
+            "scp_stall_penalty_factor": 100,
+            "retiming_search": "exhaustive", "retiming_workers": 4}
 
 
 def settings(cfg):
@@ -118,7 +121,7 @@ class JointProblem:
             self.reference.append(ref)
             effort = effort+control_effort(a, self.dt)
         self.samples = {pair: np.array(sorted(rows)) for pair, rows in samples.items() if rows}
-        self.directions, slacks = {}, []
+        self.directions, slacks, self.separation_constraints = {}, [], {}
         for (i, j), array in self.samples.items():
             k, tau = array[:, 0].astype(int), array[:, 1]
             (pi, vi, ai), (pj, vj, aj) = self.vars[i], self.vars[j]
@@ -127,8 +130,9 @@ class JointProblem:
                 + cp.multiply(half, ai[k]-aj[k])
             direction = cp.Parameter((len(array), 3))
             slack = cp.Variable(len(array), nonneg=True)
-            constraints.append(cp.sum(cp.multiply(direction, relative), axis=1)
-                               >= self.separation-slack)
+            constraint = cp.sum(cp.multiply(direction, relative), axis=1) >= self.separation-slack
+            constraints.append(constraint)
+            self.separation_constraints[(i, j)] = constraint
             self.directions[(i, j)] = direction
             slacks.append(slack)
         self.slack_sum = cp.sum(cp.hstack(slacks)) if slacks else cp.Constant(0)
@@ -157,6 +161,17 @@ class JointProblem:
         return candidate, self.problem.status, predicted
 
 
+def separation_multipliers(joint):
+    """Lagrange multipliers of the linearized separation constraints of the last solve.
+
+    By sensitivity analysis (OPT11), d(optimal value)/dD_safe = sum of these multipliers
+    when the slack and trust region are inactive: the marginal control effort per metre of
+    extra required separation.
+    """
+    return {pair: np.asarray(constraint.dual_value, float)
+            for pair, constraint in joint.separation_constraints.items()}
+
+
 def effort_of(trajectory, dt):
     return float(dt*np.sum(trajectory["acceleration_m_s2"]**2))
 
@@ -180,6 +195,7 @@ def solve_scp(scenario, corridor, initial):
     joint = JointProblem(scenario, corridor, samples)
     started = time.perf_counter()
     summary = {"converged": False, "reason": "iteration limit"}
+    stall, best_minimum = 0, -np.inf
     for iteration in range(opts["scp_max_iterations"]):
         tick = time.perf_counter()
         effort = effort_of(current, dt)
@@ -218,6 +234,18 @@ def solve_scp(scenario, corridor, initial):
         record.update(min_continuous_separation_m=minimum,
                       wall_time_s=time.perf_counter()-tick)
         history.append(record)
+        # Early exit: with a large penalty and persistent violation, no progress in the
+        # continuous minimum over several iterations means this timing cannot separate.
+        if penalty >= opts["scp_stall_penalty_factor"]*opts["scp_penalty"] \
+                and worst > opts["scp_slack_tolerance"]:
+            stall = stall+1 if minimum <= best_minimum+opts["scp_stall_improvement_m"] else 0
+        else:
+            stall = 0
+        best_minimum = max(best_minimum, minimum)
+        if stall >= opts["scp_stall_iterations"]:
+            summary = {"converged": False,
+                       "reason": "stalled: separation not improving at high penalty"}
+            break
         if not accepted:
             if radius < opts["scp_step_tolerance_m"]:
                 summary = {"converged": False, "reason": "trust region collapsed"}
@@ -257,6 +285,35 @@ def _independent_effort(records):
     return float(sum(record["objective"] for record in records))
 
 
+def _attempt(scenario, candidate_corridor, label):
+    """One timing candidate: independent baseline, then SCP. Returns (audit entry, result).
+
+    Module-level so candidates can run in worker processes.
+    """
+    from safe_skies.solvers import solve_independent
+
+    n = len(scenario["starts_m"])
+    baseline, records = solve_independent(scenario, candidate_corridor)
+    entry = {"label": label, "launch_delay_intervals": candidate_corridor.get(
+        "launch_delay_intervals", [0]*n)}
+    if baseline is None:
+        entry.update(status="independent_failed")
+        return entry, None
+    trajectory, history, summary = solve_scp(scenario, candidate_corridor, baseline)
+    entry.update(status="ok" if summary["converged"] and summary["separation_satisfied"]
+                 else "not_separated", independent_effort=_independent_effort(records),
+                 coordinated_effort=summary["effort"],
+                 min_continuous_separation_m=summary["min_continuous_separation_m"],
+                 iterations=summary["iterations"], wall_time_s=summary["wall_time_s"])
+    return entry, {"corridor": candidate_corridor, "baseline": baseline,
+                   "baseline_records": records, "trajectory": trajectory, "history": history,
+                   "summary": summary, "label": label, "feasible": entry["status"] == "ok"}
+
+
+def _attempt_star(arguments):
+    return _attempt(*arguments)
+
+
 def coordinate(scenario, corridor):
     """Coordinated solve: SCP under the given timing, then staggered-launch re-timing.
 
@@ -271,7 +328,6 @@ def coordinate(scenario, corridor):
     coordinated trajectory, SCP history/summary and an audit of every candidate tried.
     """
     from safe_skies.planning import retime_launch
-    from safe_skies.solvers import solve_independent
 
     cfg, dt = scenario["config"], scenario["dt_s"]
     delays = [max(1, int(round(s/dt))) for s in cfg.get("retiming_delays_s", [2, 4, 8, 16])]
@@ -279,23 +335,9 @@ def coordinate(scenario, corridor):
     candidates = []
 
     def attempt(candidate_corridor, label):
-        baseline, records = solve_independent(scenario, candidate_corridor)
-        entry = {"label": label, "launch_delay_intervals": candidate_corridor.get(
-            "launch_delay_intervals", [0]*n)}
-        if baseline is None:
-            entry.update(status="independent_failed")
-            candidates.append(entry)
-            return None
-        trajectory, history, summary = solve_scp(scenario, candidate_corridor, baseline)
-        entry.update(status="ok" if summary["converged"] and summary["separation_satisfied"]
-                     else "not_separated", independent_effort=_independent_effort(records),
-                     coordinated_effort=summary["effort"],
-                     min_continuous_separation_m=summary["min_continuous_separation_m"],
-                     iterations=summary["iterations"], wall_time_s=summary["wall_time_s"])
+        entry, result = _attempt(scenario, candidate_corridor, label)
         candidates.append(entry)
-        return {"corridor": candidate_corridor, "baseline": baseline, "baseline_records": records,
-                "trajectory": trajectory, "history": history, "summary": summary,
-                "label": label, "feasible": entry["status"] == "ok"}
+        return result
 
     best = attempt(corridor, "fixed timing")
     frontier = best
@@ -314,13 +356,36 @@ def coordinate(scenario, corridor):
                          if pair["minimum_distance_m"] < cfg["separation_m"]
                          for d in pair["drones"]})
         results = []
-        for drone in drones:
-            for delay in delays:
-                try:
-                    retimed = retime_launch(frontier["corridor"], drone, delay)
-                except ValueError:
-                    continue
-                result = attempt(retimed, f"delay drone {drone+1} by {delay*dt:g} s")
+        first = settings(cfg)["retiming_search"] == "first-feasible"
+        # "first-feasible" tries the smallest delays first and stops at the first verified
+        # candidate (fast, for interactive use); "exhaustive" keeps the lowest-effort one.
+        order = ([(d, x) for x in delays for d in drones] if first
+                 else [(d, x) for d in drones for x in delays])
+        jobs = []
+        for drone, delay in order:
+            try:
+                retimed = retime_launch(frontier["corridor"], drone, delay)
+            except ValueError:
+                continue
+            jobs.append((retimed, f"delay drone {drone+1} by {delay*dt:g} s"))
+        workers = int(settings(cfg)["retiming_workers"])
+        if first or workers <= 1 or len(jobs) <= 1:
+            for retimed, label in jobs:
+                result = attempt(retimed, label)
+                if result is not None:
+                    results.append(result)
+                    if first and result["feasible"]:
+                        break
+        else:  # independent candidates: solve in parallel, keep the audit order
+            import multiprocessing
+            from concurrent.futures import ProcessPoolExecutor
+
+            with ProcessPoolExecutor(max_workers=min(workers, len(jobs)),
+                                     mp_context=multiprocessing.get_context("spawn")) as pool:
+                outcomes = list(pool.map(_attempt_star,
+                                         [(scenario, retimed, label) for retimed, label in jobs]))
+            for entry, result in outcomes:
+                candidates.append(entry)
                 if result is not None:
                     results.append(result)
         feasible = [r for r in results if r["feasible"]]
