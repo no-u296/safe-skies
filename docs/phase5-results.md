@@ -8,7 +8,7 @@ Gradient-descent budget: 2000 iterations per barrier stage.
 | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
 | QP (Clarabel) | 89.1246 | 0.0000 % | 73 | 0.4 | optimal | reference | certified (5.8e-10) |
 | Barrier + Newton | 89.1246 | 0.0000 % | 179 | 17.8 | optimal | pass | certified (4.5e-05) |
-| Barrier + gradient descent | 1325.0156 | 1386.7001 % | 29,154 | 201.4 | iteration_limit | pass | fails (9.9e-01) |
+| Barrier + gradient descent | 1325.0156 | 1386.7001 % | 29,154 | 285.9 | iteration_limit | pass | fails (9.9e-01) |
 
 `iteration_limit` means the iteration budget ran out; the trajectory is still
 strictly feasible and verified, but not claimed near-optimal.

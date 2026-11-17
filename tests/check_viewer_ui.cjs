@@ -7,7 +7,7 @@ const canvasContext=new Proxy({}, {get:(object,key)=>object[key]||(()=>{}),set:(
 function element(id){
  return elements[id]??=(
   {value:'',textContent:'',checked:['corridors','heightScale'].includes(id),disabled:false,listeners:{},children:[],
-   addEventListener(name,fn){this.listeners[name]=fn;},on(){},getContext(){return canvasContext;},
+   addEventListener(name,fn){this.listeners[name]=fn;},on(){},classList:{toggle(){}},getContext(){return canvasContext;},
    getBoundingClientRect(){return {left:0,top:0,width:1000,height:460};},setPointerCapture(){},
    replaceChildren(){this.children=[];},appendChild(child){this.children.push(child);}}
  );
@@ -25,9 +25,10 @@ base.result={
  verification:{independent_feasible:true,joint_feasible:true,objective_recomputed:1,pairwise_minima:[]},metrics:{wall_time_s:1}
 };
 let current=structuredClone(base),posted=null;
-const context=vm.createContext({document:{getElementById:element,createElement:()=>element('generated-'+Math.random())},window:{devicePixelRatio:1},console,
+const documentListeners={};const relayouts=[];
+const context=vm.createContext({document:{getElementById:element,createElement:()=>element('generated-'+Math.random()),addEventListener(name,fn){documentListeners[name]=fn;}},window:{devicePixelRatio:1},console,
  setInterval(){},requestAnimationFrame(){},ResizeObserver:class{constructor(fn){this.fn=fn;}observe(){this.fn();}},
- Plotly:{react:async()=>{},restyle:async()=>{}},
+ Plotly:{react:async()=>{},restyle:async()=>{},relayout:async(id,update)=>{relayouts.push(update);}},
  fetch:async(url,options)=>{
   if(options){posted=JSON.parse(options.body);current={...structuredClone(base),status:'running',revision:2,result:null,overrides:posted.overrides};return {ok:true,json:async()=>({status:'running'})};}
   return {ok:true,json:async()=>structuredClone(current)};
@@ -79,9 +80,35 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  assert.match(lines(),/VERIFIED/);
  assert.match(lines(),/Price of realism: 0\.500 %/);
  assert.match(lines(),/launch delays 4 s/);
+ const kpis=()=>element('kpis').children.map(c=>c.children.map(x=>x.textContent).join('=')).join('|');
+ assert.match(kpis(),/Status=Verified/);
+ assert.match(kpis(),/Price of realism=\+0\.500 %/);
+ assert.match(kpis(),/Launch delay=4 s/);
+ // Telemetry, keyboard playback and camera presets.
+ element('time').max=150;element('time').value=0;
+ documentListeners.keydown({key:'ArrowRight',shiftKey:true,preventDefault(){},target:{tagName:'BODY'}});
+ assert.equal(element('time').value,10);
+ assert.match(element('telemetry').children[0].textContent,/D1 · takeoff · z .* m · .* m\/s/);
+ documentListeners.keydown({key:' ',preventDefault(){},target:{tagName:'BODY'}});
+ assert.equal(vm.runInContext('playing',context),true);
+ documentListeners.keydown({key:' ',preventDefault(){},target:{tagName:'INPUT',type:'number'}});   // typing in a field must not toggle playback
+ assert.equal(vm.runInContext('playing',context),true);
+ documentListeners.keydown({key:'Home',preventDefault(){},target:{tagName:'BODY'}});
+ assert.equal(vm.runInContext('playing',context),false);assert.equal(element('time').value,0);
+ element('camTop').onclick();assert.equal(relayouts.length,1);assert.equal(relayouts[0]['scene.camera'].eye.z,2.4);
+ // Queued edits relabel the primary button; reverting restores it.
+ vm.runInContext("draft={'unknown-a':30}",context);vm.runInContext('updateSelection()',context);
+ assert.match(element('optimize').textContent,/Apply 1 edit & optimize/);
+ vm.runInContext('draft={}',context);vm.runInContext('updateSelection()',context);
+ assert.equal(element('optimize').textContent,'Re-optimize');
  element('mode').value='independent';element('mode').onchange();
  assert.match(lines(),/Showing: independent baseline/);
  assert.match(lines(),/conflicts marked/);
  assert.equal(vm.runInContext('conflicts().length',context),1);
- console.log('Viewer UI handlers passed: right-click, multiselect, bulk edits, validation, restart, failure state and coordinated/independent toggle.');
+ // A cached result is labelled as such.
+ const cachedState=structuredClone(coordinated);cachedState.result.cache={hit:true,key:'abc'};current={...cachedState,revision:4};
+ await vm.runInContext('loadState()',context);
+ assert.match(element('status').textContent,/from cache/);
+ assert.match(kpis(),/Solve=⚡ cached/);
+ console.log('Viewer UI handlers passed: right-click, multiselect, bulk edits, validation, restart, failure state, mode toggle, KPIs, telemetry, keyboard, cameras and cache label.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

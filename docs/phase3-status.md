@@ -139,7 +139,8 @@ node tests/check_viewer_ui.cjs
 ```
 
 The CLI writes to `outputs/corridors/dla5-urban-n3/`; the editor writes its run
-to `outputs/viewer/dla5-urban-n3/run/`. Bundles include source provenance,
+to `outputs/viewer/dla5-urban-n3/run/` (finished results are also cached for reuse; see
+[viewer.md](viewer.md)). Bundles include source provenance,
 modeled heights/overrides, corridor halfspaces/assignments, guide paths,
 trajectory arrays, software versions, input-geometry hash, metrics and checks.
 Failed runs remove stale trajectory arrays and retain failure metadata.

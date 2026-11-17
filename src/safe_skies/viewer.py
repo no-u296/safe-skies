@@ -1,8 +1,11 @@
 """Loopback-only editor serving local Plotly assets and background optimization jobs."""
 
 import copy
+import hashlib
 import json
+import os
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -87,6 +90,58 @@ def json_corridors(path):
     return json.loads(Path(path).read_text())
 
 
+# Modules whose code determines the optimization result; editing one invalidates cached runs.
+SOLVER_SOURCES = ("planning.py", "scp.py", "solvers.py", "verification.py", "experiments.py",
+                  "geometry.py", "overhead.py")
+CACHE_LIMIT = 16
+
+
+def code_fingerprint():
+    here = Path(__file__).parent
+    digest = hashlib.sha256()
+    for name in SOLVER_SOURCES:
+        path = here/name
+        digest.update(name.encode())
+        digest.update(path.read_bytes() if path.exists() else b"")
+    return digest.hexdigest()
+
+
+def cache_key(instance, buildings, config, overrides, fingerprint):
+    """Everything that determines a solve: inputs, settings, height edits and solver code."""
+    payload = {"instance": instance, "buildings": buildings, "config": config,
+               "overrides": overrides, "code": fingerprint}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, allow_nan=False).encode()).hexdigest()[:20]
+
+
+class ResultCache:
+    """One JSON file per solved (inputs, settings, edits, code) combination."""
+
+    def __init__(self, directory):
+        self.directory = Path(directory)
+
+    def path(self, key):
+        return self.directory/f"{key}.json"
+
+    def load(self, key):
+        try:
+            return json.loads(self.path(key).read_text())
+        except (OSError, ValueError):
+            return None  # missing or half-written/corrupt: just re-solve
+
+    def store(self, key, result):
+        self.directory.mkdir(parents=True, exist_ok=True)
+        target = self.path(key)
+        temporary = target.with_suffix(".tmp")
+        temporary.write_text(json.dumps(result, allow_nan=False))
+        os.replace(temporary, target)  # atomic: a reader never sees a partial file
+        entries = sorted(self.directory.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for old in entries[CACHE_LIMIT:]:
+            old.unlink(missing_ok=True)
+
+    def touch(self, key):
+        self.path(key).touch()  # keep recently reused entries out of the eviction tail
+
+
 class Editor:
     def __init__(self, config_path, output):
         self.instance, self.buildings, self.config = load_inputs(config_path)
@@ -97,6 +152,8 @@ class Editor:
         model_heights(self.buildings, self.config, self.overrides)
         self.lock = threading.Lock()
         self.revision, self.status, self.error, self.result = 0, "idle", None, None
+        self.started_at = self.finished_at = None
+        self.cache, self.fingerprint = ResultCache(self.output/"cache"), code_fingerprint()
         self.modeled = model_heights(self.buildings, self.config, self.overrides)
         self.meshes = building_meshes(self.modeled)
 
@@ -112,28 +169,45 @@ class Editor:
             config["intervals"] = int(duration)
         modeled = model_heights(self.buildings, config, overrides)
         meshes = building_meshes(modeled)
+        key = cache_key(self.instance, self.buildings, config, overrides, self.fingerprint)
+        cached = self.cache.load(key)
         with self.lock:
             if self.status == "running":
                 raise RuntimeError("An optimization job is already running")
             self.config = config
             self.revision += 1
-            self.status, self.error, self.result = "running", None, None
+            self.error = None
             self.overrides, self.modeled, self.meshes = copy.deepcopy(overrides), modeled, meshes
             write_json(self.override_path, overrides)
-        threading.Thread(target=self._solve, args=(config, copy.deepcopy(overrides)), daemon=True).start()
+            self.started_at, self.finished_at = time.time(), None
+            if cached is not None:
+                cached["cache"] = {**cached.get("cache", {}), "hit": True, "key": key}
+                self.result, self.status, self.finished_at = cached, "complete", time.time()
+                self.cache.touch(key)
+                return
+            self.status, self.result = "running", None
+        threading.Thread(target=self._solve, args=(config, copy.deepcopy(overrides), key),
+                         daemon=True).start()
 
-    def _solve(self, config, overrides):
+    def _solve(self, config, overrides, key):
         try:
             result = solve_for_viewer(self.instance, self.buildings, config, overrides, self.output)
+            result["cache"] = {"hit": False, "key": key, "solved_at": time.time()}
+            try:
+                self.cache.store(key, result)
+            except (OSError, ValueError) as error:  # a full disk must not lose the fresh result
+                result["cache"]["error"] = str(error)
             with self.lock:
-                self.result, self.status = result, "complete"
+                self.result, self.status, self.finished_at = result, "complete", time.time()
         except Exception as error:
             with self.lock:
-                self.status, self.error = "failed", str(error)
+                self.status, self.error, self.finished_at = "failed", str(error), time.time()
 
     def snapshot(self, full=False):
         with self.lock:
-            result = {"status": self.status, "revision": self.revision, "error": self.error}
+            result = {"status": self.status, "revision": self.revision, "error": self.error,
+                      "elapsed_s": (self.finished_at or time.time())-self.started_at
+                      if self.started_at else 0.0}
             if full:
                 result.update(instance=self.instance, config=self.config, buildings=self.modeled,
                               meshes=self.meshes, overrides=self.overrides, result=self.result)
@@ -156,12 +230,13 @@ def serve(config_path, output, port=8765):
             self.wfile.write(body)
 
         def do_GET(self):
-            if self.path in ("/api/state", "/api/status"):
-                self.send(200, editor.snapshot(full=self.path == "/api/state"))
-            elif self.path == "/plotly.js":
+            path = self.path.split("?", 1)[0]
+            if path in ("/api/state", "/api/status"):
+                self.send(200, editor.snapshot(full=path == "/api/state"))
+            elif path == "/plotly.js":
                 self.send(200, plotly, "application/javascript")
-            elif self.path in ("/", "/app.js", "/style.css"):
-                name = "index.html" if self.path == "/" else self.path[1:]
+            elif path in ("/", "/app.js", "/style.css"):
+                name = "index.html" if path == "/" else path[1:]
                 kind = {"index.html": "text/html; charset=utf-8", "app.js": "application/javascript",
                         "style.css": "text/css"}[name]
                 self.send(200, (assets/name).read_bytes(), kind)

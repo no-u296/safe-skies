@@ -9,6 +9,8 @@ A one-night study guide in reading order.
    `file:line` pointers.
 4. **Part D:** likely questions with model answers.
 5. **Part E:** numbers to know, and a 20-minute hands-on session.
+6. **Showing the viewer:** a four-minute live-demo script, what to prepare beforehand and what
+   not to do, in [viewer.md](viewer.md#showing-the-viewer-in-the-viva).
 
 New to Parts B and C? Read [viva-explained.md](viva-explained.md) first: the same sections in
 plain words, with analogies and hand-checkable examples.
@@ -535,6 +537,8 @@ It is Δt Σ‖a‖², in m²/s³: a proxy for energy, not a calibrated battery 
 - Coordinated (N = 3): about 50 s, mostly the launch-delay search over 12 candidates in
   parallel.
 - N = 5: about 9 minutes.
+- In the viewer, a repeated identical solve is read from an on-disk cache (keyed on inputs,
+  settings, height edits and the solver source), so it is instant. See [viewer.md](viewer.md).
 
 ---
 
@@ -563,6 +567,7 @@ python scripts/solve_corridors.py        # easy problem: watch the minima print 
 python scripts/compare_easy_methods.py --synthetic   # QP vs Newton vs gradient descent, KKT column
 python scripts/newton_analysis.py --synthetic        # decrement, μ trade-off, Phase I
 python scripts/viewer.py                 # http://127.0.0.1:8765, toggle Coordinated/Independent
+                                         # (first start ~50 s, then cached: see docs/viewer.md)
 ```
 
 Then open `outputs/figures/` and be able to explain each figure in one sentence:

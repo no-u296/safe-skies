@@ -66,7 +66,7 @@ python scripts/check_environment.py      # Verifies Shapely/PyProj, OSQP, and Cl
 ### Verification & Execution Commands
 
 ```bash
-# 1. Run full automated test suite (54 pytest tests + Node viewer UI test + Ruff linter)
+# 1. Run full automated test suite (56 pytest tests + Node viewer UI test + Ruff linter)
 python -m pytest -q
 node tests/check_viewer_ui.cjs
 ruff check src scripts tests
@@ -101,11 +101,24 @@ bash scripts/run_all.sh
 python scripts/viewer.py   # then open http://127.0.0.1:8765
 ```
 
-- **Playback:** toggle **Coordinated (SCP)** / **Independent (QP)** to see closest-approach
-  conflict markers, show the corridor cells, and scrub through the trajectories.
+- **Compare solutions:** toggle **Coordinated (SCP)** / **Independent (QP)** to see
+  closest-approach conflict markers (red ✕), show the corridor cells, and scrub through the
+  trajectories. A strip of key results (status, effort, price of realism, closest pair, launch
+  delay, solve time) sits above the scene.
+- **Playback:** speed 1×–16×; **Space** play/pause, **←/→** step 1 s (Shift: 10 s), **Home**
+  restart. The live telemetry panel shows each drone's phase, altitude and speed, and the current
+  distance of every pair against D_safe. **Iso / Top / Side** set the 3D camera; on the map the
+  flown part of each route is bold and hovering a building shows its height.
 - **Height editing:** the 191 buildings with no height tag are orange (default 20 m).
   Right-click one in the 2D view (or Shift-click / **Select all unknown**) to set a height,
   then **Apply edits & optimize** to rebuild corridors and trajectories live.
+- **Result cache:** a cold coordinated solve takes about 50 s, so finished results are saved to
+  `outputs/viewer/dla5-urban-n3/cache/` and reused when the inputs, settings, height edits and
+  solver code are all unchanged. Restarting the viewer or re-applying a known edit is then
+  instant (status line: *⚡ from cache*). Delete that folder to force a fresh solve. The CLI
+  scripts do not use this cache.
+
+Full details, HTTP interface and a viva demo script: [docs/viewer.md](docs/viewer.md).
 
 ## Repository structure
 
@@ -128,7 +141,7 @@ python scripts/viewer.py   # then open http://127.0.0.1:8765
 │   ├── viewer.py, visualization.py         # Local HTTP server and standalone 3D HTML/PNG plotters
 │   └── overhead.py                         # Two-drone overhead regression baseline
 ├── report/                   # LaTeX report draft (figures from outputs/figures)
-└── tests/                    # 54 pytest unit/integration tests and Node.js viewer UI test suite
+└── tests/                    # 56 pytest unit/integration tests and Node.js viewer UI test suite
 ```
 
 ## Documentation
@@ -139,6 +152,7 @@ python scripts/viewer.py   # then open http://127.0.0.1:8765
 | [results.md](docs/results.md) | Main scenario, solver comparison, course-method analyses, parameter sweeps |
 | [viva-guide.md](docs/viva-guide.md) | Theory primer, code walkthrough with line references, likely questions |
 | [viva-explained.md](docs/viva-explained.md) | The same theory and code walkthrough in plain words, with analogies |
+| [viewer.md](docs/viewer.md) | Interactive viewer: controls, result cache, HTTP interface, viva demo script |
 | [implementation-plan.md](docs/implementation-plan.md) | Original plan and design decisions |
 | Phase notes | [1 Data](docs/phase1-status.md) · [2 Independent QP](docs/phase2-status.md) · [3 Corridors & editor](docs/phase3-status.md) · [4 Coordinated SCP](docs/phase4-status.md) · [5 Notes](docs/phase5-status.md) / [results](docs/phase5-results.md) · [6 Methods & analysis](docs/phase6-status.md) |
 | [data/README.md](data/README.md) | Data provenance, licences, checksums |

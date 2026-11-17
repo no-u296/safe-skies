@@ -150,6 +150,8 @@ A run that fails verification raises, keeps its metrics and removes `trajectorie
 - **Verification panel:** shows the verified/failed badge, price of realism and launch delays.
 - **Fallback:** if coordination fails, the viewer falls back to the independent run and shows
   the reason.
+- **Later additions** (result cache, key-results strip, telemetry, keyboard playback, camera
+  presets): see [viewer.md](viewer.md).
 
 ## Tests
 
