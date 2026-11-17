@@ -89,7 +89,7 @@ Not covered by automated tests: real WebGL rendering and real pointer events on 
 
 **The viewer is a demonstration of the results, not a new result.** Use it to make three ideas
 visible: the hard constraint is violated by independent plans, SCP plus a delayed launch repairs it
-at tiny cost, and inactive constraints do not matter. About four minutes; stop earlier if the
+at tiny cost, and the unknown-height assumption does not matter unless the buildings are very low. About four minutes; stop earlier if the
 examiners redirect you.
 
 ### Before the viva (do this on the demo machine)
@@ -123,10 +123,12 @@ examiners redirect you.
 5. **Corridors (optional, 30 s).** Toggle *Flight corridors*. "Each convex cell is a polytope, which
    is what makes each drone's problem a QP."
 6. **Height edit (optional, only if pre-warmed).** *Select all unknown* → set height → **Apply**.
-   The result is unchanged: "those building constraints are inactive at the optimum, so their
-   multipliers are zero (complementary slackness; see the shadow prices)." If you did not
-   pre-warm, either skip this or fill the ~50 s with the SCP explanation: 12 launch-delay
-   candidates solved in parallel.
+   The result is unchanged: "any building taller than the 8 m flight floor already forces the
+   corridors around it, so 10, 20 or 30 m give the identical problem." For a contrast, pre-warm a
+   very low height (about 4 m, which the sweep reports as J 89 → 39 because the drones can then
+   fly over them; **check this on your machine before relying on it**). If you did not pre-warm,
+   either skip this or fill the ~50 s with the SCP explanation: 12 launch-delay candidates solved
+   in parallel.
 
 ### What not to do live
 
@@ -150,9 +152,10 @@ edits and a hash of the solver source files, so changing any of them gives a mis
 solve. Only verified, finished solves are stored. A cache hit does not re-verify, so it trusts that
 file; deleting `outputs/viewer/*/cache/` forces a fresh solve.
 
-**Q: Why did the edit change nothing?** Inactive constraints: raising the unknown buildings from
-20 m to 25 m does not move the optimum, so their shadow price is zero. This is the same fact as
-complementary slackness in the KKT conditions.
+**Q: Why did the edit change nothing?** The corridors are built around every building taller than
+the flight floor, so any height of about 6 m or more yields the same corridors and therefore the
+same optimization problem. Only very low assumed heights (about 4 m) open overflight routes and
+change the cost.
 
 **Q: Why is a cold solve 50 s?** Mostly the launch-delay search: 12 candidate retimings, each an
 SCP run, solved in parallel. The independent QPs take about 0.4 s.
