@@ -133,7 +133,7 @@ independent verification) on 16 November 2026. Source: `outputs/experiments/summ
 | `unknown-height-4` | 3 | 10 | 240 | verified | fixed timing | 39.0571 | 39.0571 | 39.3971 | +0.870 % | 5.90 | 10.000 |
 | `unknown-height-10` | 3 | 10 | 240 | verified | delay drone 3 by 16 s | 89.1246 | 88.8042 | 88.8259 | +0.024 % | 1.95 | 10.000 |
 | `unknown-height-30` | 3 | 10 | 240 | verified | delay drone 3 by 16 s | 89.1246 | 88.8042 | 88.8259 | +0.024 % | 1.95 | 10.000 |
-| `n5` | 5 | 10 | 240 | verified | delay drone 2 by 4 s | 165.7215 | 181.7314 | 186.4604 | +2.602 % | 0.45 | 10.000 |
+| `n5` | 5 | 10 | 240 | verified | delay drone 1 by 16 s, then drone 2 by 4 s | 165.7215 | 181.7314 | 186.4604 | +2.602 % | 0.45 | 10.000 |
 
 What the new cases show:
 - **Clean D_safe curve (pads fixed 20 m apart):** the baseline is identical (90.5269) in every

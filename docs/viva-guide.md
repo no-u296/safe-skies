@@ -50,13 +50,16 @@ All numbers are from the generated results in `docs/` and `outputs/` (16 Novembe
 ## Part B: the theory you need (after convex hulls)
 
 ### B1. The standard convex problem, restated (OPT7; you know this)
+
 minimize f(x) subject to gᵢ(x) ≤ 0 (i = 1..m) and hⱼ(x) = 0.
+
 - **When it is convex:** f and every gᵢ are convex, and every hⱼ is **affine**.
 - **Why equalities must be affine:** {x : h(x) = 0} is convex only when h is affine in
   general. Our dynamics are linear equalities, which is why they're allowed.
 - **Why convexity matters:** in a convex problem every local minimum is global.
 
 **In our project:**
+
 - **Objective:** J = Δt Σ‖a‖² has Hessian 2Δt·I ≻ 0, so it is *strictly* convex and the
   minimizer is unique (SOSC, OPT1–3).
 - **Speed and acceleration limits:** |v| ≤ 10 per axis is an ∞-norm ball, which is convex
@@ -70,6 +73,7 @@ minimize f(x) subject to gᵢ(x) ≤ 0 (i = 1..m) and hⱼ(x) = 0.
   between them passes through it.
 
 ### B2. Lagrangian and duality (OPT11): "prices" on constraints
+
 Idea: replace hard constraints with *prices* for violating them.
 
 - **Lagrangian:** L(x, λ, ν) = f(x) + Σ λᵢ gᵢ(x) + Σ νⱼ hⱼ(x), with **λ ≥ 0**.
@@ -91,13 +95,15 @@ Idea: replace hard constraints with *prices* for violating them.
   - **Separation:** Σλ_sep = **0.043** per extra metre of required separation.
 
 ### B3. KKT conditions (OPT12): how you *certify* an optimum
-For a convex problem with Slater's condition, x* is optimal **if and only if** there exist
-λ*, ν* with:
-1. **Primal feasibility:** g(x*) ≤ 0, h(x*) = 0.
-2. **Dual feasibility:** λ* ≥ 0.
-3. **Complementary slackness:** λᵢ* gᵢ(x*) = 0 for each i. Either the constraint is
+
+For a convex problem with Slater's condition, x\* is optimal **if and only if** there exist
+λ\*, ν\* with:
+
+1. **Primal feasibility:** g(x\*) ≤ 0, h(x\*) = 0.
+2. **Dual feasibility:** λ\* ≥ 0.
+3. **Complementary slackness:** λᵢ\* gᵢ(x\*) = 0 for each i. Either the constraint is
    **active** (gᵢ = 0, a "fence" you are pressed against) or its price is 0.
-4. **Stationarity:** ∇f(x*) + Σ λᵢ* ∇gᵢ(x*) + Σ νⱼ* ∇hⱼ(x*) = 0. At the optimum, the downhill
+4. **Stationarity:** ∇f(x\*) + Σ λᵢ\* ∇gᵢ(x\*) + Σ νⱼ\* ∇hⱼ(x\*) = 0. At the optimum, the downhill
    pull of the objective is exactly balanced by the push of the active fences. This is FONC
    (∇f = 0) generalized to constraints.
 
@@ -107,13 +113,16 @@ The picture to give: you are at the lowest point of a hiking area. Either the gr
 **In our project:** `verification.kkt_certificate` (C6) takes a saved trajectory, finds the
 active constraints, solves for λ ≥ 0 by nonnegative least squares, and checks all four
 conditions.
+
 - **Clarabel QPs:** certified (stationarity residual about 1e-10). Only **42, 116 and 83 of 7,170**
   constraints per drone are tight at the optimum; the rest have room to spare.
 - **Gradient descent's answer:** feasible, but it *fails* stationarity. That shows it isn't
   optimal without needing the true answer.
 
 ### B4. Quadratic programs and the active-set idea (OPT12)
+
 QP: minimize ½xᵀHx + cᵀx subject to linear constraints. It is convex when H ⪰ 0.
+
 - **With only equalities:** KKT is one linear system, [[H, Aᵀ],[A, 0]] [x; ν] = [−c; b].
 - **Active-set method:**
   - Guess which inequalities are active (the working set W) and treat them as equalities.
@@ -129,6 +138,7 @@ QP: minimize ½xᵀHx + cᵀx subject to linear constraints. It is convex when H
     thousands of constraints at once.
 
 ### B5. Newton's method (taught today)
+
 - **Gradient descent:** a first-order Taylor model, step −∇f.
 - **Newton:** uses the *second-order* Taylor model,
   f(x + d) ≈ f + ∇fᵀd + ½dᵀ∇²f d. Minimizing it over d (set the gradient to 0) gives
@@ -143,12 +153,14 @@ QP: minimize ½xᵀHx + cᵀx subject to linear constraints. It is convex when H
   by conditioning (affine invariance).
 - **In our project:**
   - **Conditioning:** the barrier Hessian's κ grows from **3×10⁵ to 5×10¹¹**.
-  - **Iterations:** Newton needs 60 iterations for drone 1. Gradient descent runs 29,000+
-    iterations and stays far away (J = 1325 vs 89).
+  - **Iterations:** over the three drones Newton needs 179 iterations (60 for drone 1).
+    Gradient descent runs 29,154 and stays far away (J = 1325 vs 89).
   - **Code:** the Newton step is `descent.py:269-272`.
 
 ### B6. Equality-constrained minimization (next in class)
+
 minimize f(x) subject to Ex = e. There are two equivalent ways:
+
 1. **Elimination:** write every feasible x as x = x₀ + Nz, where x₀ is one solution and N is a
    basis of the null space of E (EN = 0). Then minimize f(x₀ + Nz) over z, unconstrained.
 2. **KKT system:** keep x and solve [[∇²f, Eᵀ],[E, 0]] [Δx; ν] = [−∇f; −(Ex − e)] for each
@@ -158,6 +170,7 @@ minimize f(x) subject to Ex = e. There are two equivalent ways:
      because the constraints are linear.
 
 **In our project:** the six endpoint equalities (arrive at the goal, at rest) are E a = e.
+
 - **`ReducedProblem` uses route 1:** `descent.py:113-114`, a₀ = Eᵀ(EEᵀ)⁻¹e and
   N = `null_space(E)`. This turns 720 accelerations into 714 free variables.
 - **`solve_barrier_kkt` uses route 2:** `descent.py:400`. It gives the *same iterates* (J agrees
@@ -166,6 +179,7 @@ minimize f(x) subject to Ex = e. There are two equivalent ways:
   they are eliminated as well.
 
 ### B7. Inequality constraints: the barrier (interior-point) method (next in class)
+
 - **Barrier problem:** replace "gᵢ ≤ 0" with a penalty that blows up at the boundary:
   minimize t·f(x) − Σ log(−gᵢ(x)). The log barrier keeps x strictly inside.
 - **Central path:** for each t, Newton finds the minimizer x*(t). As t grows, x*(t) moves along
@@ -186,6 +200,7 @@ minimize f(x) subject to Ex = e. There are two equivalent ways:
 - **Interior-point methods** (Clarabel, the solver we use) are refined versions of this idea.
 
 ### B8. Sequential convex programming (SCP): the hard problem
+
 The separation set is non-convex, so we approximate it by convex pieces and iterate.
 
 - **The key inequality is your OPT6 first-order condition.** A convex function lies above its
@@ -207,6 +222,7 @@ The separation set is non-convex, so we approximate it by convex pieces and iter
   that time as a new constraint (refinement).
 
 ### B9. LP and simplex (OPT8–10): what's enough here
+
 - **Where an LP appears:** only in Phase I, solved by HiGHS.
 - **What to know:** the LP optimum is at a vertex (extreme point; the Fundamental Theorem of
   LP). Simplex walks between adjacent vertices (basic feasible solutions), choosing the
@@ -225,6 +241,7 @@ The commands that run everything are `python scripts/solve_corridors.py` (easy p
 `python scripts/solve_coordinated.py` (hard problem). Here is what happens, in order.
 
 ### C1. Data → local metres
+
 - **`data.load_routes` (`data.py:13`):** reads the 9,164 Amazon routes (gzip JSON). Each stop
   has lat, lng and a type: Station = depot, Dropoff = customer.
 - **`data.local_frame` (`data.py:34`):** picks the UTM zone (EPSG:32611) and makes the depot the
@@ -236,6 +253,7 @@ The commands that run everything are `python scripts/solve_corridors.py` (easy p
   - **Result:** LY, HT, EN.
 
 ### C2. Buildings
+
 - **`geometry.reconstruct_buildings` (`geometry.py:73`):** turns raw OSM elements into polygons
   (including courtyards), projected to metres.
 - **`geometry.building_height` (`geometry.py:25`):** uses the `height` tag, else
@@ -244,7 +262,9 @@ The commands that run everything are `python scripts/solve_corridors.py` (easy p
   edited in the viewer.
 
 ### C3. Corridors (`planning.prepare_corridor_scenario`, `planning.py:232`)
+
 For each drone, in order:
+
 1. **Inflate buildings** by 3 m horizontally (`inflated_obstacles`, `:58`).
 2. **Pick pads** (`choose_pad`, `:75`): the nearest free ground at least 10 m from other pads.
    The depot itself is inside a warehouse, so the pads end up about 50 m away.
@@ -260,7 +280,8 @@ For each drone, in order:
    problem convex. Choosing the cell inside the optimizer would be a combinatorial
    (non-convex) choice.
 
-### C4. The easy QP (`solvers.build_drone_qp`, `solvers.py:13`). Read it line by line.
+### C4. The easy QP (`solvers.build_drone_qp`, `solvers.py:13`). Read it line by line
+
 - **Variables (line 22):** p and v are (241 × 3); a is (240 × 3).
 - **Boundary states (line 23):** start and goal, at rest.
 - **Dynamics (lines 25–26):** p⁺ = p + Δt v + ½Δt² a, v⁺ = v + Δt a. This is *exact* for
@@ -276,7 +297,9 @@ For each drone, in order:
 - **Solve (`solve_independent`, line 51):** one QP per drone, solved with Clarabel.
 
 ### C5. Verification (`verification.verify`, `verification.py:44`)
+
 It recomputes everything from the saved arrays and never trusts the solver.
+
 - **Dynamics residuals:** about 1e-12 m.
 - **Boundary states and limits:** checked against the scenario.
 - **Corridor containment:** of the Bézier points, plus a re-certification of every cell against
@@ -291,6 +314,7 @@ It recomputes everything from the saved arrays and never trusts the solver.
   interval.
 
 ### C6. KKT certificate (`verification.kkt_certificate`, `verification.py:105`)
+
 1. **Rewrite:** express the QP in reduced form (B6): z = Nᵀ(a − a₀).
 2. **Slacks:** s = h − Gz. "Active" means s ≤ 1e-3.
 3. **Multipliers:** solve min ‖∇J + G_activeᵀλ‖ subject to λ ≥ 0 by NNLS (line 143).
@@ -300,6 +324,7 @@ It recomputes everything from the saved arrays and never trusts the solver.
    - duality gap λᵀs ≤ 1e-5·J (line 161). With stationarity, J − J* ≤ λᵀs (B2).
 
 ### C7. Course-method solvers (`descent.py`)
+
 - **`ReducedProblem` (`:94`):** eliminates the dynamics and the endpoint equalities (B6),
   leaving min Δt(‖a₀‖² + ‖z‖²) s.t. Gz ≤ h. The Hessian is 2Δt·I, the simplest possible bowl.
 - **`phase_one` (`:145`):** the Chebyshev-centre LP for a strictly feasible start (B7).
@@ -312,6 +337,7 @@ It recomputes everything from the saved arrays and never trusts the solver.
   ratio test at `:542`.
 
 ### C8. SCP (`scp.solve_scp`, `scp.py:188`)
+
 1. **Start** from the independent solution.
 2. **Initial samples (`:200`):** every time step where a pair is closer than D + 5 m.
 3. **`JointProblem` (`:105`):** one QP containing all drones' easy-problem constraints (it
@@ -330,6 +356,7 @@ It recomputes everything from the saved arrays and never trusts the solver.
    work.
 
 ### C9. Re-timing (`scp.coordinate`, `scp.py:328`; `planning.retime_launch`, `planning.py:203`)
+
 - **Problem:** with the original timing, drones 1 and 3 are in the same 10 m-wide corridor at
   the same moment, so SCP stalls at 6.98 m.
 - **Fix:** try launch delays of 2/4/8/16 s for the drones in conflict. A delay means more
@@ -338,6 +365,7 @@ It recomputes everything from the saved arrays and never trusts the solver.
 - **Pick:** the cheapest candidate that verifies. That was drone 3 delayed by 16 s.
 
 ### C10. Experiment and price of realism (`experiments.run_coordinated_experiment`, `experiments.py:80`)
+
 1. Run the baseline, `coordinate`, then `verify` on everything.
 2. Save `outputs/coordinated/dla5-urban-n3/` (metrics, trajectories, verification, figures).
 3. Compute the price of realism = (J_coord − J_indep, same timing) / J_indep, same timing ×
@@ -408,6 +436,7 @@ the same timing isolates the effect of the separation constraint.
 
 **Q: How do you verify the solution?**
 An independent verifier recomputes everything from the saved trajectory:
+
 - dynamics residuals of about 1e-12 m;
 - limits, and corridor containment of the Bézier control points;
 - re-certification of every corridor cell against the buildings;
@@ -463,6 +492,7 @@ anything ≥ 6 m blocks the 8 m flight floor. At 4 m they can be overflown and t
 completely (J 89 → 39). So the result is robust unless those buildings are very low.
 
 **Q: Free altitude vs fixed lanes?**
+
 - **Free altitude (8–30 m band):** the drones separate vertically, with no launch delay
   needed, at +0.17 %, and the cost is 1.2 % lower than in the narrow band.
 - **Fixed lanes (10/24/38 m):** high lanes clear roofs, so the routes are much straighter
@@ -473,6 +503,7 @@ It is Δt Σ‖a‖², in m²/s³: a proxy for energy, not a calibrated battery 
 "effort", not "battery %".
 
 **Q: Limitations?**
+
 - SCP's local optimality and the heuristic timing search.
 - Flat terrain.
 - 191 assumed heights.
@@ -482,6 +513,7 @@ It is Δt Σ‖a‖², in m²/s³: a proxy for energy, not a calibrated battery 
 - Point-mass drones; no wind.
 
 **Q: How long does it take?**
+
 - Independent QPs: about 0.4 s.
 - Coordinated (N = 3): about 50 s, mostly the launch-delay search over 12 candidates in
   parallel.
@@ -503,7 +535,7 @@ It is Δt Σ‖a‖², in m²/s³: a proxy for energy, not a calibrated battery 
 | Price of realism | **+0.025 %** (N = 3); +0.011 % (N = 2); +2.60 % (N = 5) |
 | D_safe sweep (pads fixed) | 0 / 0.003 / 1.65 / 14.8 % for 5 / 10 / 15 / 20 m |
 | Reduced QP size | 714 variables, 7,170 inequalities per drone |
-| Newton vs gradient descent | 60 vs 29,000+ iterations; κ up to 5×10¹¹ |
+| Newton vs gradient descent | 179 vs 29,154 iterations (three drones); κ up to 5×10¹¹ |
 | Shadow prices | speed −1.92 per m/s; separation 0.043 per m |
 
 **Hands-on (about 20 minutes), run from the repository root:**
@@ -517,6 +549,7 @@ python scripts/viewer.py                 # http://127.0.0.1:8765, toggle Coordin
 ```
 
 Then open `outputs/figures/` and be able to explain each figure in one sentence:
+
 - **03:** the separation over time, independent vs coordinated.
 - **06:** the price of realism vs D_safe, effort vs horizon, and price vs fleet size.
 - **08:** the Newton decrement, central path and μ.

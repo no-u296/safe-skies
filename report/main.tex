@@ -84,7 +84,7 @@ problem is non-convex.
 \section{Solution methods}
 \subsection{Easy problem}
 \begin{enumerate}
-  \item \textbf{Reference:} CVXPY + Clarabel (interior point), 0.5\,s for three drones.
+  \item \textbf{Reference:} CVXPY + Clarabel (interior point), about 0.4\,s for three drones.
   \item \textbf{From scratch (course methods):} eliminate the dynamics ($p,v$ affine in $a$)
   and the six endpoint equalities ($a=a_0+Nz$, $N$ an orthonormal null-space basis), giving
   $\min \Delta t(\|a_0\|^2+\|z\|^2)$ s.t.\ $Gz\le h$ (714 variables, 7{,}170 inequalities).

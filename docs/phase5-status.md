@@ -124,7 +124,7 @@ need longer launch-delay chains: if SCP or re-timing fails the summary records
 | Coordinated J | 186.4604; all 10 pairs ≥ 10 m |
 | Price of realism (same timing) | **+2.60 %** |
 | Against original-timing baseline | +12.5 % |
-| Wall time | about 15 min (launch-delay search dominates) |
+| Wall time | 558 s (about 9 min) after the Phase 6 speedups; about 15 min before (launch-delay search dominates) |
 
 Unlike N = 3, re-timing alone raises the independent cost here (165.7 → 181.7): with five
 drones the cheap delays are used up and the remaining ones push drones off their best cell

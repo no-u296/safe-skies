@@ -94,12 +94,11 @@ Until then, the delivery-location preview explicitly says building data pending.
 
 ## Validation and remaining work
 
-Eleven offline tests passed at this phase (30 tests across the project now): metric coordinates and inverse transform; duplicate-stop
+Eleven offline tests passed at this phase (54 across the project now): metric coordinates and inverse transform; duplicate-stop
 handling; repeatable instance IDs; height units/invalid tags; unknown heights;
 segmented multipolygons with holes and member deduplication; open-way rejection;
 Overpass fallback after network failure; incomplete-response rejection.
 Ruff passes. Both PNG previews have been visually inspected.
-
 
 ## Handoff — 3 November 2026
 
@@ -132,6 +131,5 @@ discretization, separation and margins in a scenario config before constructing
 a convex overhead corridor and implementing the independent QP. These values
 remain undecided. Continue with SCP, independent verification and visualization
 after the independent solver. No trajectory solver has been implemented yet.
-
 
 For current setup and the GitHub workflow, see the [README](../README.md).

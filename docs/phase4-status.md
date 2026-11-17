@@ -20,7 +20,8 @@ problem and the scenario it runs on are described in `phase3-status.md`.
 - **Selected timing:** drone 3 launches 16 s later. Under the original timing SCP cannot
   separate the drones. It stalls at 6.98 m with persistent slack, because drones 1 and 3
   share a ≤10 m wide, 4 m tall corridor north of the depot at the same moment.
-- **Run time:** about 95 s, mostly spent searching the 8 launch-delay candidates. The
+- **Run time:** about 98 s when first measured, mostly spent searching the 12 launch-delay
+  candidates (3 drones × 4 delays); about 50 s after the Phase 6 speedups. The
   selected SCP converges in 5 iterations.
 
 Reproduce:
@@ -44,6 +45,7 @@ drone by `solvers.build_drone_qp`. The objective is Σᵢ dt Σₖ ‖aᵢₖ‖
 which is non-convex: the feasible set is the outside of a ball.
 
 ### SCP linearization (`scp.py`)
+
 At a sample time τ inside interval k, the position
 pᵢ(τ) = pᵢₖ + τvᵢₖ + ½τ²aᵢₖ is affine in the variables. Around the reference trajectory, with
 relative position d̂ and n̂ = d̂/‖d̂‖, each sample gets
@@ -58,6 +60,7 @@ n̂ᵀ(pᵢ(τ) − pⱼ(τ)) ≥ D_safe − s,  s ≥ 0.
   only moves the meeting point; a test case demonstrates this.
 
 ### Samples and continuous refinement
+
 - **Initial samples:** every knot where the reference distance is below D_safe + 5 m.
 - **Refinement:** after each accepted step, the exact verifier routine
   `verification.pairwise_separation` finds each pair's continuous minimum. Squared distance
@@ -67,6 +70,7 @@ n̂ᵀ(pᵢ(τ) − pⱼ(τ)) ≥ D_safe − s,  s ≥ 0.
 - **No knot-only claim:** a solution is never reported from knot samples alone.
 
 ### Merit, trust region and acceptance
+
 - **Merit:** J + μ·Σ violation, where μ starts at 1e3 and is multiplied by 10 while slack
   persists (capped at 1e7). The physical J is reported separately.
 - **Trust region:** ‖p − p_ref‖∞ ≤ ρ, starting at ρ = 20 m. Each subproblem stays a convex
@@ -77,9 +81,11 @@ n̂ᵀ(pᵢ(τ) − pⱼ(τ)) ≥ D_safe − s,  s ≥ 0.
   step ≤ 1e-3 m or a relative change in J ≤ 1e-6. Limit: 50 iterations.
 
 ### Re-timing (`planning.retime_launch`, `scp.coordinate`)
+
 The corridor fixes which cell each interval uses. That makes the problem convex, but it
 also fixes *when* each drone is where. If SCP ends with slack, the outer search tries
 launch delays for drones in violating pairs:
+
 - **Delay values:** {2, 4, 8, 16} s, set by `retiming_delays_s`.
 - **How a delay works:** extra intervals in the takeoff cell, taken from the longest transit
   cells. Every cell keeps ≥ 6 intervals and the horizon is unchanged.
@@ -105,6 +111,7 @@ launch delays for drones in violating pairs:
 | N=3, T=180 / 210 s | — | infeasible | — | — | the independent QP is infeasible |
 
 Reading the table:
+
 - **When coordination is cheap:** when conflicts happen briefly near the depot, coordination
   costs a fraction of a percent. A staggered launch or a small deviation is enough.
 - **When it costs more:** large separations (20 m) and slow, long flights (300 s) cost
@@ -117,6 +124,7 @@ Reading the table:
   route under the 10 m/s per-axis limit.
 
 ## Saved outputs (`outputs/coordinated/<id>/`)
+
 - **Inputs used:** `instance.json` and `buildings.local.json`.
 - **Corridors:** `corridors.json` holds the corridors used, including any
   `launch_delay_intervals`. `corridors-original.json` holds the original timing.
@@ -133,7 +141,9 @@ Reading the table:
 A run that fails verification raises, keeps its metrics and removes `trajectories.npz`.
 
 ## Viewer
+
 `scripts/viewer.py` now runs the coordinated pipeline on start and after every height edit.
+
 - **Toggle:** *Show* switches between the coordinated solution and the independent baseline,
   on the same axes and timeline.
 - **Conflict markers:** separation conflicts are marked with a red ✕ in 3D and on the map.
@@ -142,7 +152,9 @@ A run that fails verification raises, keeps its metrics and removes `trajectorie
   the reason.
 
 ## Tests
+
 `tests/test_scp.py` covers:
+
 - a head-on conflict repaired at a cost of at least the independent cost;
 - a between-knot exact collision found by refinement, which also exercises the
   coincident-point direction;
@@ -154,6 +166,7 @@ The viewer HTTP test asserts both modes and a verified coordinated result. The N
 covers the toggle and conflict listing.
 
 ## Limits
+
 - **Local solution:** SCP gives a locally optimal, verified-feasible solution, not a global
   one.
 - **Timing search:** the delay search is a heuristic over a small set.

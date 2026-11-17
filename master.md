@@ -58,6 +58,7 @@ still need downloading. Nine tests and lint pass. See `docs/phase1-status.md`.
 A hand-off summary for teammates, written so it can also be attached to an LLM assistant.
 
 **Rules for an LLM reading this file**
+
 - Items marked **Verified** were checked against real files or documentation. Items marked **UNVERIFIED** or **TODO** are claims to confirm, not facts.
 - Do not invent statistics (for example OSM tag-completeness percentages, or drone specs). None have been measured or sourced yet.
 - Everything here is a working plan. The team may change scope and parameters. Ask before treating a design choice as final.
@@ -80,7 +81,7 @@ Plan collision-free delivery trajectories for several drones that launch from on
 Each group identifies a problem with **real data**, formulates an optimization problem, and applies optimization techniques.
 
 | Milestone | Weight | Status | What it needs |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Project proposal and motivation | 10% | **Done** | 5-min talk to TAs |
 | Mathematical formulation | 10% | **Part 2** | Formulate an **easy** and a **hard** problem on the same data: variables, objective, constraints in math form. Easy = LP or unconstrained convex. Hard = adds non-convexity or non-linear constraints |
 | Solution | 5% | **Part 2** | Implement and solve (Python recommended). **Verify** the solutions, for example report the final objective value and key variable values |
@@ -114,12 +115,12 @@ Drone delivery is scaling in dense cities, so several drones share low-altitude 
 
 ### 5.1 OpenStreetMap (environment and hazard map)
 
-- Source: https://www.openstreetmap.org/ · License (ODbL): https://www.openstreetmap.org/copyright
-- Access: Overpass API. Docs: https://wiki.openstreetmap.org/wiki/Overpass_API
+- Source: <https://www.openstreetmap.org/> · License (ODbL): <https://www.openstreetmap.org/copyright>
+- Access: Overpass API. Docs: <https://wiki.openstreetmap.org/wiki/Overpass_API>
 - Vector building polygons in **WGS84** lat/lng.
 
 | Field | Type | Use |
-|---|---|---|
+| --- | --- | --- |
 | `geometry` | Polygon/MultiPolygon | building footprint, core hazard shape |
 | `building` | string tag | optional filter (for example drop sheds) |
 | `height` | meters, often missing | altitude ceiling per building |
@@ -130,12 +131,13 @@ Drone delivery is scaling in dense cities, so several drones share low-altitude 
 
 ### 5.2 Amazon Last Mile Routing Research Challenge (depots and delivery stops)
 
-- Citation: Merchan, D., Arora, J., Pachon, J., Konduri, K., Winkenbach, M., Parks, S., Noszek, J. (2022). "2021 Amazon Last Mile Routing Research Challenge: Data Set." *Transportation Science*. https://doi.org/10.1287/trsc.2022.1173
-- Hosted at: https://registry.opendata.aws/amazon-last-mile-challenges/ (CC BY-NC 4.0)
+- Citation: Merchan, D., Arora, J., Pachon, J., Konduri, K., Winkenbach, M., Parks, S., Noszek, J. (2022). "2021 Amazon Last Mile Routing Research Challenge: Data Set." *Transportation Science*. <https://doi.org/10.1287/trsc.2022.1173>
+- Hosted at: <https://registry.opendata.aws/amazon-last-mile-challenges/> (CC BY-NC 4.0)
 - Full dataset: **9,184 routes** (6,112 training + 3,072 evaluation), 2018, five US metro areas: LA, Austin, Boston, Chicago, Seattle (station-code prefixes `DLA`, `DAU`, `DBO`, `DCH`, `DSE`).
 - **Status:** the team has downloaded and **merged both splits (9,184 routes)**.
 
 **Verified on the training file (`model_build_inputs/route_data.json`):**
+
 - 6,112 routes, 17 distinct station codes.
 - Per-route fields: `station_code`, `stops`, `date_YYYY_MM_DD`, `departure_time_utc`, `executor_capacity_cm3`, `route_score`.
 - Per-stop fields: `lat`, `lng`, `type` (`"Station"` = depot, `"Dropoff"` = delivery stop), `zone_id` (NaN for the Station).
@@ -150,15 +152,16 @@ Note: the dataset paper states delivery coordinates were slightly obfuscated for
 
 1. Open the merged or original `route_data.json` on screen (or `head`/`jq` it): real RouteIDs, coordinates, depot-versus-dropoff records.
 2. Show the registry page and the paper DOI.
-3. For OSM raw data: Overpass Turbo (https://overpass-turbo.eu/), where a query with `[out:json]` shows raw JSON in the **Data** tab, or:
+3. For OSM raw data: Overpass Turbo (<https://overpass-turbo.eu/>), where a query with `[out:json]` shows raw JSON in the **Data** tab, or:
 
 ```bash
 curl -G "https://overpass-api.de/api/interpreter" \
   --data-urlencode 'data=[out:json][timeout:25];way["building"](34.088,-118.295,34.103,-118.276);out tags geom;'
 ```
+
 That bounding box is only an example near one LA/DLA3 sample route. Recompute it from your own stops and keep it small to avoid timeouts. **This curl has not been run.** Run it once before showing it.
 
-More: Overpass QL https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL · examples https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_API_by_Example · Geofabrik https://www.geofabrik.de/
+More: Overpass QL <https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL> · examples <https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_API_by_Example> · Geofabrik <https://www.geofabrik.de/>
 
 ---
 
@@ -167,7 +170,7 @@ More: Overpass QL https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL �
 ### 6.1 Variables
 
 | Symbol | Meaning | Role |
-|---|---|---|
+| --- | --- | --- |
 | t = 0…T | discrete time step | index |
 | Δt | step size | fixed parameter |
 | i = 1…N | drone index | index (hard problem) |
@@ -197,6 +200,7 @@ Same as the easy problem for every drone, plus for all pairs i ≠ j and all t:
 `‖p(i,t) − p(j,t)‖ ≥ D_safe`
 
 SCP loop:
+
 1. Initialize with the N independent easy solutions.
 2. Linearize around the current iterate. With `d_k = p_i^k − p_j^k`, the first-order Taylor expansion of ‖d‖ gives the linear constraint `d_kᵀ (p_i − p_j) ≥ D_safe · ‖d_k‖`.
 3. Add a trust region `‖p − p^k‖ ≤ ρ`.
@@ -219,6 +223,7 @@ SCP is not an explicitly listed syllabus topic. Frame the convex QP plus descent
 ## 7. Data-engineering recipes (code)
 
 ### 7.1 Load a route and convert to local meters
+
 ```python
 import json, numpy as np
 
@@ -236,7 +241,9 @@ def to_xy(lat, lng):               # equirectangular approximation, fine at city
 ```
 
 ### 7.2 Pick N drone-feasible stops
+
 A truck route's stops can be kilometers apart, so do not take `dropoffs[:N]`. Pick the nearest to the depot (or cluster by shared `zone_id` prefix):
+
 ```python
 def dist(a, b): return np.hypot(a["lat"] - b["lat"], a["lng"] - b["lng"])
 N = 5
@@ -245,14 +252,17 @@ stops_xy = [to_xy(s["lat"], s["lng"]) for s in nearby]
 ```
 
 ### 7.3 Merge splits (already done by the team; for reference)
+
 ```python
 all_routes = {**train_routes, **eval_routes}   # 6112 + 3072 = 9184
 ```
 
 ### 7.4 Bounding box for the OSM query
+
 Take min/max lat/lng over the depot and the chosen stops, then add a margin so buildings near the edges are included.
 
 ### 7.5 Measure real OSM tag coverage
+
 ```python
 # pip install osmnx --break-system-packages
 import osmnx as ox
@@ -262,6 +272,7 @@ print("buildings:", len(b))
 print("with height:", b["height"].notna().sum() if "height" in b else 0)
 print("with building:levels:", b["building:levels"].notna().sum() if "building:levels" in b else 0)
 ```
+
 Report these real numbers in the formulation and the final report.
 
 ---
@@ -269,6 +280,7 @@ Report these real numbers in the formulation and the final report.
 ## 8. Status and plan
 
 ### Done
+
 - [x] Topic chosen: multi-drone delivery trajectory optimization.
 - [x] Both real datasets identified, cited, and checked (§5).
 - [x] Amazon training and evaluation splits downloaded and merged (9,184 routes).
@@ -278,30 +290,36 @@ Report these real numbers in the formulation and the final report.
 ### Part 2: left to do
 
 **Step 1. Fix a concrete instance (everyone, short meeting)**
+
 - [ ] Pick the city and depot (LA / `DLA*` was the working example) and N (start small, for example 2 to 5).
 - [ ] Choose numeric parameters: T, Δt, v_max, a_max, z_min, z_max, D_safe, the trust-region size ρ. Justify them from a cited source (for example published small delivery-drone specs) rather than picking silently.
 - [ ] Choose the stop-selection rule (§7.2).
 
 **Step 2. Data and corridor (workstreams A, B)**
+
 - [ ] Run the OSM coverage check (§7.5) and record real numbers.
 - [ ] Build the obstacle set from OSM polygons (project to local meters, assign heights with the fallback rule).
 - [ ] Construct the convex corridor C. See §9, items 1 and 2.
 
 **Step 3. Easy problem (workstream C)**
+
 - [ ] Solve with a QP/SOCP solver (for example CVXPY with OSQP or Clarabel) as the reference answer.
 - [ ] Implement the course methods by hand and compare convergence (iterations, objective versus iteration, runtime). Suggested route: eliminate the dynamics by writing p and v as affine functions of a, so only a is free; then handle the inequality constraints with a log-barrier and run gradient descent, steepest descent, and Newton's method on the barrier objective. Coordinate descent also applies to the barrier or penalty form. Confirm with the instructor's materials which methods are expected.
 
 **Step 4. Hard problem (workstream D)**
+
 - [ ] Implement SCP (§6.3) with trust region and a convergence test.
 - [ ] Resolve the launch-point conflict (§9, item 3) before coding.
 
 **Step 5. Verification and analysis (workstream E)**
+
 - [ ] Verification checks: final objective values, key variable values, maximum speed and acceleration versus limits, corridor membership of every p(i,t), minimum pairwise distance versus D_safe, boundary conditions met.
 - [ ] Price of realism across several instances (varying N, depot, stop sets).
 - [ ] Extensions: free altitude versus a fixed-altitude heuristic; energy-versus-time sweep.
 - [ ] Plots: trajectories over the building map, convergence curves, SCP iterations, price of realism versus N, energy versus time.
 
 **Step 6. Writing**
+
 - [ ] Mathematical formulation write-up (consider LaTeX).
 - [ ] Presentation (10 min, sessions from early November) and final report plus code (early December).
 - [ ] Confirm the milestone format with the TAs (§2).
@@ -325,9 +343,10 @@ Report these real numbers in the formulation and the final report.
 The proposal deck (12 slides, built in Gamma): Title; Motivation; Datasets; Dataset Detail (OSM); Dataset Detail (Amazon); OSM to Optimization Mapping; What We're Optimizing; Easy Problem; Hard Problem; Evaluation Metrics and Extensions; Summary and Next Steps; Data Sources and Citations. The slide content is reflected in §4 to §6 of this file.
 
 ### Link index
-- OpenStreetMap: https://www.openstreetmap.org/ · license https://www.openstreetmap.org/copyright
-- Overpass API docs: https://wiki.openstreetmap.org/wiki/Overpass_API · QL: https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL · examples: https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_API_by_Example
-- Overpass endpoint: https://overpass-api.de/api/interpreter · Overpass Turbo: https://overpass-turbo.eu/
-- Amazon dataset registry: https://registry.opendata.aws/amazon-last-mile-challenges/
-- Paper DOI: https://doi.org/10.1287/trsc.2022.1173
-- Official data-structure docs: https://github.com/MIT-CAVE/rc-cli/blob/main/templates/data_structures.md
+
+- OpenStreetMap: <https://www.openstreetmap.org/> · license <https://www.openstreetmap.org/copyright>
+- Overpass API docs: <https://wiki.openstreetmap.org/wiki/Overpass_API> · QL: <https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL> · examples: <https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_API_by_Example>
+- Overpass endpoint: <https://overpass-api.de/api/interpreter> · Overpass Turbo: <https://overpass-turbo.eu/>
+- Amazon dataset registry: <https://registry.opendata.aws/amazon-last-mile-challenges/>
+- Paper DOI: <https://doi.org/10.1287/trsc.2022.1173>
+- Official data-structure docs: <https://github.com/MIT-CAVE/rc-cli/blob/main/templates/data_structures.md>
