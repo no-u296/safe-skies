@@ -382,6 +382,19 @@ against the same timing isolates the cost of coordination itself.
 
 ## Part D: likely questions and answers
 
+**Q: Your code solves constrained problems. Have you covered that in class?**
+Equality-constrained Newton and the barrier method are coming up in class, so those two parts
+are ahead of the lectures: we read ahead and implemented them. Newton's method, QP/KKT
+(OPT12) and duality (OPT11) are already covered, and the KKT certificate and shadow prices use
+those. Short versions if pushed (details in B6 and B7):
+
+- **Equality constraints:** only move along the allowed "rail" (the null space), or add a
+  multiplier per equation and solve one bigger linear system. Both gave the same iterates.
+- **Inequality constraints:** a log barrier acts like an electric fence that keeps the point
+  strictly inside. We raise t step by step, and the error is at most m/t.
+- **If asked something beyond that:** say "that is the part we haven't covered yet," and fall
+  back on the KKT picture, which you know.
+
 **Q: Why is the easy problem convex?**
 The objective has Hessian 2Δt·I ≻ 0. The dynamics and boundary conditions are linear
 equalities. The limits are ∞-norm balls (convex), and the corridor cells are polyhedra. All

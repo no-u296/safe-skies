@@ -3,6 +3,7 @@
 A plain-language companion to [viva-guide.md](viva-guide.md), Parts B and C. Read a section
 here first, then the matching section of the guide (same numbers: B1–B9, C1–C10). Every idea
 gets:
+
 - **an analogy**, for intuition;
 - **a tiny example** small enough to check by hand;
 - **where it shows up** in the project.
@@ -44,6 +45,7 @@ valleys. Walking downhill gets you to *a* valley, not necessarily the lowest one
 
 **A convex set** has no dents or holes: pick any two points in it, and the straight line
 between them stays inside.
+
 - **Convex:** a box, a ball, a triangle, a room.
 - **Not convex:** a doughnut, an L-shape, the outside of a ball.
 
@@ -83,6 +85,7 @@ between them goes through the forbidden ball, so the set has a hole. Not convex.
 
 **The analogy: replace rules with fines.** Instead of a hard rule "don't park here", the
 city charges a fine λ for parking there.
+
 - **Fine too low:** you park there anyway (you violate the rule).
 - **Fine just right:** you behave exactly as if the rule were absolute.
 
@@ -96,12 +99,14 @@ would reward breaking it.
 
 **A multiplier is a price, the most useful idea for the viva.** λᵢ says how much the best
 cost would change if rule i were loosened by one unit.
+
 - **λ = 0:** the rule doesn't matter right now; loosening it changes nothing.
 - **Large λ:** the rule is really hurting you.
 
 Economists call it a **shadow price**.
 
 **Tiny example.** Minimize x² subject to x ≥ 1.
+
 - **Answer:** x = 1, cost 1.
 - **Loosen the rule:** with x ≥ 1.1 the cost is 1.21; it rose by about 2 per unit of
   tightening.
@@ -110,6 +115,7 @@ Economists call it a **shadow price**.
 **Duality: a guaranteed lower bound.** For each choice of fines λ ≥ 0, compute
 g(λ) = min over x of L(x, λ), the cheapest you could do if you were allowed to break the
 rules but had to pay the fines.
+
 - **The guarantee:** g(λ) is **never above** the true optimum (weak duality). At any
   rule-following point, every fine term λᵢgᵢ is ≤ 0, so the fines can only lower the score.
 - **Exam analogy:** the dual is a "cheat sheet" bound. However you set the fines, you can't do
@@ -124,6 +130,7 @@ condition**: some point satisfies every inequality with room to spare), the best
 *equals* the optimum. Our QPs have such points, and Phase I (B7) actually finds one.
 
 **In the project (`scripts/shadow_prices.py`):**
+
 - **Speed limit:** price −1.92. Letting drones fly 1 m/s faster would save about 1.92 units of
   effort. Re-solving with a faster limit gave −2.00, so the price is real.
 - **Acceleration limit:** price 0. The drones never need full acceleration, so loosening it
@@ -137,6 +144,7 @@ condition**: some point satisfies every inequality with room to spare), the best
 
 **Analogy: a ball resting in a fenced field.** Gravity pulls the ball downhill (that is
 −∇f, the direction of decreasing cost). The ball stops for one of two reasons:
+
 - **The ground is flat** where it is (∇f = 0, the FONC you know); or
 - **It is pressed against fences**, and they push back exactly as hard as gravity pulls.
 
@@ -154,12 +162,14 @@ problem with Slater) **if and only if** some multipliers λ make all four of the
 (*active* or *tight*), or its price is zero. A fence you aren't touching can't push you.
 
 **Tiny example, again.** Minimize x² subject to x ≥ 1 (g = 1 − x ≤ 0).
+
 - **Stationarity:** 2x − λ = 0. At x = 1 that gives λ = 2 ≥ 0. ✓
 - **Complementary slackness:** the rule is tight (g = 0), so λ may be non-zero. ✓
 - **A looser rule, x ≥ −1:** the answer is x = 0, and the fence isn't touched, so λ = 0. That
   is complementary slackness at work.
 
 **In the project (`verification.kkt_certificate`):**
+
 - **What it does:** takes a saved answer, finds the rules that are tight, solves for
   multipliers λ ≥ 0 that best balance the gradient (by nonnegative least squares), and checks
   all four conditions.
@@ -179,6 +189,7 @@ one.
 **Active set: "guess which fences you'll lean on".** If you knew which rules are tight at
 the answer, you could treat them as equalities, ignore the rest, and solve one linear system.
 The active-set method guesses and corrects:
+
 1. Start at a feasible point with a guess W of the tight rules (the *working set*).
 2. Solve the problem with the rules in W treated as walls you slide along.
 3. **Blocked on the way?** If moving toward that solution would cross a new fence, stop at
@@ -192,6 +203,7 @@ The active-set method guesses and corrects:
 it, and step away from walls that are holding you back.
 
 **In the project (`descent.solve_active_set`):**
+
 - **Small cases:** exact.
 - **A real drone:** it is very slow. It changes one fence per step, but hundreds of fences are
   tight, so after 3,000 iterations it is still 3×10⁻⁵ away.
@@ -207,6 +219,7 @@ not *how far* the bottom is.
 
 **Newton:** look at the slope *and* the curvature, fit a parabola (a bowl) to the function
 where you stand, and jump straight to that bowl's bottom.
+
 - **In 1-D:** x_new = x − f′(x) / f″(x).
 - **In many dimensions:** step d = −H⁻¹∇f (H = Hessian).
 
@@ -218,6 +231,7 @@ bowl whose bottom is 3 m that way", and jumps there.
 step, so the number of correct digits roughly doubles.
 
 **Tiny example:** minimize f(x) = x − ln x (the answer is x = 1).
+
 - **Derivatives:** f′ = 1 − 1/x and f″ = 1/x², so x_new = 2x − x². Starting at x = 0.5:
 
 | Step | x | Error 1 − x |
@@ -229,6 +243,7 @@ step, so the number of correct digits roughly doubles.
 | 4 | 0.999985 | 0.000015 |
 
 The error squares each time: 0.5 → 0.25 → 0.0625 → 0.0039 → 0.000015.
+
 - **A pure bowl:** if f is exactly a bowl (a quadratic), Newton lands on the answer in **one
   step**.
 
@@ -240,6 +255,7 @@ answer, full steps work and quadratic convergence kicks in.
 (about λ²/2), and it is the stopping test: stop when it is tiny.
 
 **Why gradient descent fails on our problem: the narrow valley.**
+
 - **The problem:** imagine f = x² + 1000y², a valley 1000 times steeper across than along.
   Gradient descent zig-zags between the steep walls and creeps along the floor.
 - **The condition number** κ = (steepest curvature) / (flattest curvature) measures this. The
@@ -261,6 +277,7 @@ higher-dimensional flat). You can only move along it. There are two ways to hand
 
 **Way 1, elimination (the null space).** Describe every point on the wire as
 "one known point plus some movement along the wire": x = x₀ + N z.
+
 - **x₀:** any one point satisfying the equations.
 - **N:** the directions you can move without breaking them (EN = 0, the *null space* of E).
 - **z:** your new, unconstrained variables. The equations hold automatically for every z.
@@ -276,6 +293,7 @@ higher-dimensional flat). You can only move along it. There are two ways to hand
 Newton step then solves one bigger linear system,
 [[H, Eᵀ], [E, 0]] · [step; ν] = [−∇f; −(Ex − e)]. The bottom row forces the step to stay on
 the wire.
+
 - **Starting off the wire** ("infeasible start") is fine: because the equations are linear, a
   full step lands exactly on it.
 - **In the project:** `solve_barrier_kkt` does this. It produces *the same iterates* as Way 1
@@ -292,6 +310,7 @@ unconstrained or equality-constrained problems. How do we handle "≤"?
 **Analogy: an electric fence that gets stronger near the wire.** Replace each rule "stay
 inside" with a repulsive force field that grows to infinity at the boundary. Then you can
 use plain Newton, and the force keeps you strictly inside.
+
 - **The force field** is the log barrier, −Σ log(slack). Slack is the distance to the fence,
   and log(slack) → −∞ as slack → 0.
 - **What we minimize:** t · f(x) − Σ log(slackᵢ).
@@ -303,6 +322,7 @@ use plain Newton, and the force keeps you strictly inside.
 answer as the start for t = 10, then 100, and so on (t ← μt with μ = 10).
 
 **Tiny example:** minimize x subject to x ≥ 1. The answer is obviously x = 1.
+
 - **Barrier problem:** t·x − log(x − 1). Setting the derivative to zero gives
   t − 1/(x − 1) = 0, so **x = 1 + 1/t**.
   - t = 1 → x = 2
@@ -316,12 +336,14 @@ and duality (B2) turns them into this bound. So you know **exactly** when to sto
 below the accuracy you want.
 
 **Choosing μ (how fast t grows):**
+
 - **Small μ:** many small, easy stages.
 - **Big μ:** few stages, each needing more Newton steps.
 - **Measured** on drone 1, for μ = 2 / 5 / 10 / 50 / 100: 108 / 65 / **60** / 63 / 66
   iterations. That U-shape is the textbook trade-off.
 
 **Phase I: finding a starting point inside.**
+
 - **Why:** the fence force needs a start strictly inside.
 - **How:** we solve a small LP, "find the point with the largest distance to the nearest
   fence" (the Chebyshev centre).
@@ -342,6 +364,7 @@ idea.
 two drones are now. Draw the direction n̂ from one to the other. Then require the next plan
 to satisfy n̂ · (pᵢ − pⱼ) ≥ 10, which reads "the separation measured *along that direction*
 is at least 10 m".
+
 - **The wall is linear,** so it is allowed in a convex QP.
 - **It is safe:** the true distance is always at least the distance along one direction (a
   ruler laid along one direction never reads more than the true length). So if the wall rule
@@ -361,6 +384,7 @@ safe.* After solving we redraw the wall from the new positions and repeat. That 
 "sequential" in SCP.
 
 **The safety equipment around each step:**
+
 - **Trust region (a leash):** the wall is only a good guess near the current plan, so limit
   each move to ρ metres (20 m to start).
   - **Step worked about as well as predicted** (ratio > 0.75): lengthen the leash.
@@ -419,6 +443,7 @@ actually matter). We got LY, HT and EN.
 ### C2. Buildings (`geometry.py`)
 
 OpenStreetMap gives building outlines. Each becomes a block (an extruded polygon):
+
 - **Height known:** use the `height` tag.
 - **Floors known:** floors × 3 m.
 - **Otherwise unknown:** 191 buildings. We assume 20 m and let you edit them in the viewer.
@@ -427,6 +452,7 @@ OpenStreetMap gives building outlines. Each becomes a block (an extruded polygon
 
 **Analogy: laying a chain of transparent boxes through the city, like a tunnel made of
 overlapping glass bricks, and promising the drone stays inside the bricks.**
+
 1. **Fatten every building by 3 m** horizontally (a safety margin).
 2. **Pick takeoff and landing pads:** clear ground near the depot and near each customer, at
    least 10 m from each other. The depot is inside a warehouse, so pads sit about 50 m away.
@@ -445,6 +471,7 @@ overlapping glass bricks, and promising the drone stays inside the bricks.**
 ### C4. The easy plan (`solvers.build_drone_qp`)
 
 For each drone separately:
+
 - **Variables:** position and velocity at 241 instants, and acceleration over 240 one-second
   intervals.
 - **Physics:** the next position and velocity follow exactly from the current ones plus
@@ -472,6 +499,7 @@ the depot.
 
 **Analogy: a building inspector who doesn't trust the builder.** It takes only the saved
 numbers and re-checks everything from scratch.
+
 - **Physics:** do the positions really follow from the accelerations? (The errors are about
   10⁻¹² m.)
 - **Rules:** are the limits, pads and boxes all respected?
@@ -487,6 +515,7 @@ numbers and re-checks everything from scratch.
 ### C6. The optimality proof (`verification.kkt_certificate`)
 
 This is the KKT check from B3, applied to the saved answer:
+
 1. Find which rules are tight (slack under 10⁻³).
 2. Find fence pushes (λ ≥ 0) that best balance the objective's pull.
 3. Confirm the forces balance (stationarity), no rule is broken, and the leftover gap is tiny.
@@ -496,6 +525,7 @@ If all pass, the answer is proven globally optimal, independently of the solver.
 ### C7. The hand-written solvers (`descent.py`)
 
 These are the course methods, written from scratch, solving the same easy problem:
+
 - **`ReducedProblem`:** B6's elimination. Physics and endpoint equations are built in, leaving
   714 free numbers and only "≤" rules.
 - **`phase_one`:** B7's Phase I. It finds the most central starting point.
@@ -511,6 +541,7 @@ understand what the commercial-grade solver is doing inside.
 ### C8. The hard plan (`scp.solve_scp`)
 
 B8 in action:
+
 1. Start from the easy plans.
 2. Find the moments when any two drones are within 15 m (10 m plus a 5 m buffer). Those are
    the sample times.
@@ -528,6 +559,7 @@ B8 in action:
 
 If SCP can't separate the drones under the current timetable, try delaying the launch of
 each drone involved in a conflict by 2, 4, 8 or 16 s.
+
 - **How a delay is made:** the drone spends more time steps waiting in its takeoff box,
   taken from its longest transit boxes, so it still lands on time at 240 s.
 - **How many tries:** 12 for three drones (3 drones × 4 delays), run in parallel.
@@ -537,6 +569,7 @@ each drone involved in a conflict by 2, 4, 8 or 16 s.
 
 **Price of realism** = (coordinated cost − independent cost with the same timetable) ÷
 independent cost, as a percentage.
+
 - **Why "same timetable":** the delay alone changes the independent cost (89.12 → 88.80).
   Comparing like with like isolates the cost of keeping the drones apart.
 - **Result:** 88.8259 against 88.8042, so **+0.025 %**. Safety was almost free here.
