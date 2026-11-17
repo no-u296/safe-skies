@@ -11,9 +11,11 @@ A one-night study guide in reading order.
 5. **Part E:** numbers to know, and a 20-minute hands-on session.
 6. **Project questions** (data, methods, problems faced, the overall idea):
    [viva-project-qa.md](viva-project-qa.md).
-7. **The maths on a board:** [board-formulation.md](board-formulation.md), the one-page version to
+7. **A mock viva run-through:** [viva-mock-sequence.md](viva-mock-sequence.md), the likely order of
+   questions with answers.
+8. **The maths on a board:** [board-formulation.md](board-formulation.md), the one-page version to
    reproduce by hand.
-8. **Showing the viewer:** a four-minute live-demo script, what to prepare beforehand and what
+9. **Showing the viewer:** a four-minute live-demo script, what to prepare beforehand and what
    not to do, in [viewer.md](viewer.md#showing-the-viewer-in-the-viva).
 
 New to Parts B and C? Read [viva-explained.md](viva-explained.md) first: the same sections in

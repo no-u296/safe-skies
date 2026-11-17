@@ -152,6 +152,7 @@ Full details, HTTP interface and a viva demo script: [docs/viewer.md](docs/viewe
 | [results.md](docs/results.md) | Main scenario, solver comparison, course-method analyses, parameter sweeps |
 | [viva-guide.md](docs/viva-guide.md) | Theory primer, code walkthrough with line references, likely questions |
 | [viva-explained.md](docs/viva-explained.md) | The same theory and code walkthrough in plain words, with analogies |
+| [viva-mock-sequence.md](docs/viva-mock-sequence.md) | Viva: the likely order of questions with model answers (mock run-through) |
 | [board-formulation.md](docs/board-formulation.md) | One-page version of the maths to reproduce on a board (viva) |
 | [viva-project-qa.md](docs/viva-project-qa.md) | Viva: data choices, method choices, problems faced, overall idea |
 | [viewer.md](docs/viewer.md) | Interactive viewer: controls, result cache, HTTP interface, viva demo script |
