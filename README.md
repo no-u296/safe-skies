@@ -138,6 +138,7 @@ python scripts/viewer.py   # then open http://127.0.0.1:8765
 | [formulation.md](docs/formulation.md) | Pipeline stages, dynamics, easy QP, SCP, price-of-realism definition |
 | [results.md](docs/results.md) | Main scenario, solver comparison, course-method analyses, parameter sweeps |
 | [viva-guide.md](docs/viva-guide.md) | Theory primer, code walkthrough with line references, likely questions |
+| [viva-explained.md](docs/viva-explained.md) | The same theory and code walkthrough in plain words, with analogies |
 | [implementation-plan.md](docs/implementation-plan.md) | Original plan and design decisions |
 | Phase notes | [1 Data](docs/phase1-status.md) · [2 Independent QP](docs/phase2-status.md) · [3 Corridors & editor](docs/phase3-status.md) · [4 Coordinated SCP](docs/phase4-status.md) · [5 Notes](docs/phase5-status.md) / [results](docs/phase5-results.md) · [6 Methods & analysis](docs/phase6-status.md) |
 | [data/README.md](data/README.md) | Data provenance, licences, checksums |

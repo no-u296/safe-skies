@@ -10,6 +10,9 @@ A one-night study guide in reading order.
 4. **Part D:** likely questions with model answers.
 5. **Part E:** numbers to know, and a 20-minute hands-on session.
 
+New to Parts B and C? Read [viva-explained.md](viva-explained.md) first: the same sections in
+plain words, with analogies and hand-checkable examples.
+
 All numbers are from the generated results in `docs/` and `outputs/` (16 November 2026).
 
 ---
@@ -347,7 +350,8 @@ It recomputes everything from the saved arrays and never trusts the solver.
    - solve;
    - compute the actual vs predicted improvement of the merit J + μ·violation;
    - set `ratio` (`:230`); accept if > 0.1 (`:232`);
-   - grow ρ ×2 if > 0.75 (`:239`), else shrink ×0.5 (`:241`).
+   - if accepted and > 0.75, grow ρ ×2 (`:239`); if rejected, shrink ρ ×0.5 (`:241`);
+     in between, keep ρ.
 5. **Refinement (`:265`):** run the exact verifier routine; if the true minimum between samples
    still violates, add that time as a new sample and rebuild.
 6. **Penalty (`:279`):** if violation persists, μ ×10.
