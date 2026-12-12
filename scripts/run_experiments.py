@@ -18,7 +18,7 @@ from pathlib import Path
 from safe_skies.experiments import load_inputs, run_coordinated_experiment, write_json
 
 
-def cases(base_config):
+def cases():
     yield "n2", 2, {}
     yield "n3", 3, {}
     for d in (5.0, 15.0, 20.0):
@@ -51,7 +51,7 @@ def main():
     args = parser.parse_args()
     instance, buildings, config = load_inputs(args.config)
     jobs = [(name, n, changes, instance, buildings, config)
-            for name, n, changes in cases(config)]
+            for name, n, changes in cases()]
     if args.include_n5:
         n5_instance, n5_buildings, n5_config = load_inputs(args.n5_config)
         jobs.append(("n5", 5, {}, n5_instance, n5_buildings, n5_config))
@@ -93,7 +93,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     if args.only and (args.output/"summary.json").exists():
         previous = json.loads((args.output/"summary.json").read_text())
-        order = [name for name, *_ in cases(config)]+["n5"]
+        order = [name for name, *_ in cases()]+["n5"]
         merged = {row["case"]: row for row in previous}
         merged.update({row["case"]: row for row in rows})
         rows = sorted(merged.values(), key=lambda r: order.index(r["case"])

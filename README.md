@@ -1,165 +1,172 @@
-# Safe Skies: Trajectory Optimization for Collision-Free Multi-Drone Delivery
+# Safe Skies: collision-free multi-drone delivery
 
-**Course Project:** Optimization Methods  
-**Authors:** Amogh Gurudatta, Surya Kiran Basava, Varshini Praveen, and Varshini Balaji  
+**Optimization Methods course project** — Surya Kiran Basava, Amogh Gurudatta,
+Varshini Praveen, and Varshini Balaji.
 
-Safe Skies plans collision-free trajectories for a small fleet of delivery drones flying
-through a real city block. Depot and dropoff locations come from the Amazon Last-Mile Routing
-Research Challenge (depot DLA5, Southern California, about 33.94° N, 117.30° W); 1,510
-buildings come from OpenStreetMap. The project measures the **price of realism**: how much
-extra control effort it costs to go from independent flight plans to jointly
-collision-free ones.
+Safe Skies optimizes trajectories for a fixed assignment of drones to delivery stops.
+Real Amazon DLA5 depot/dropoff coordinates and cached OpenStreetMap buildings define
+an urban scenario. Independent convex quadratic programs minimize squared acceleration
+inside fixed obstacle-free corridors. Sequential convex programming (SCP) adds
+inter-drone separation, with an outer search over corridor timing. A separate verifier
+checks the continuous piecewise-quadratic trajectories.
 
-## How it works
+The objective is control effort in m²/s³, not measured battery energy. Feasibility is
+relative to the saved geometry and height assumptions.
 
-1. **Easy problem (convex QP).** Each drone gets a chain of convex corridor cells around the
-   buildings and solves a minimum-effort quadratic program on its own (exact double-integrator
-   dynamics, speed and acceleration limits). Solved with Clarabel, and from scratch with a
-   log-barrier method (Newton, gradient and coordinate descent) in `descent.py`.
-2. **Hard problem (non-convex).** Adding ‖pᵢ(t) − pⱼ(t)‖ ≥ 10 m for every pair makes the
-   problem non-convex. Sequential convex programming (`scp.py`) linearizes it into safe
-   halfspace cuts, with a trust region, penalized slack, and a launch-delay search when
-   drones share a depot corridor.
-3. **Verification.** Every trajectory is checked in continuous time (exact closest approach
-   between knots), and the easy-problem optimum gets a solver-independent KKT certificate.
+## Main result
 
-Full pipeline and equations: [docs/formulation.md](docs/formulation.md).
+Three drones, 240 s, 240 intervals, 1,510 buildings, required separation 10 m:
 
-## Headline result
+| Plan | Effort J (m²/s³) | Closest pair (m) | Jointly feasible? |
+| --- | ---: | ---: | --- |
+| Independent, original timing | 89.124611 | 1.946176 | No |
+| Independent, selected timing | 88.804168 | 8.717 | No |
+| Coordinated SCP | 88.825898 | 9.999999 | Yes, within 1e-4 tolerance |
 
-Main scenario `dla5-urban-n3`: 3 drones, T = 240 s, D_safe = 10 m.
+The selected timing adds 16 s to drone 3's takeoff-cell allocation. This is a corridor
+schedule change, not a constraint forcing the drone to remain stationary for 16 s.
+The price of realism is **+0.024469%** against the independent optimum with the
+**same timing**. These objectives were reproduced on Python 3.12.3 during the
+workspace audit. Historical sweeps include five drones (+2.60%) and 20 m separation
+(+14.79%); see [PROJECT_REPORT.md](PROJECT_REPORT.md) for methodology, evidence,
+benchmark scope, and limitations.
 
-| | Effort J (m²/s³) | Closest pair (m) | Collision-free? |
-| :--- | ---: | ---: | :---: |
-| Independent QPs | 89.1246 | 1.95 | no |
-| Independent QPs, same launch timing | 88.8042 | 8.72 | no |
-| **Coordinated SCP** (drone 3 launches 16 s later) | **88.8259** | **10.00** | **yes** |
+## Setup
 
-Price of realism: **+0.0245 %** (+2.6 % with five drones; +14.8 % at D_safe = 20 m, wider than the
-≤ 10 m corridors). All tables, solver comparisons, sweeps and shadow prices:
-[docs/results.md](docs/results.md).
+Run commands from the repository root. Supported Python range: **3.11 ≤ Python < 3.15**.
+Python 3.12.3 was checked in this audit; the original benchmark notes used Python 3.14.
+Node.js is needed only for the JavaScript UI handler tests. Normal execution uses
+tracked datasets and needs no network, credentials, or commercial solver. Installing
+packages requires access to a package index unless dependencies are already cached.
 
-## Quick start
-
-### Prerequisites
-
-- **Python 3.11+** (developed and verified on Python 3.14)
-- **Node.js** (required only for running the browser viewer UI handler tests)
-- All processed datasets and cached OSM footprints are tracked in Git—no internet connection, API keys, or commercial solver licenses are required.
-
-### Setup (Linux / macOS)
+Linux/macOS:
 
 ```bash
-bash scripts/setup.sh                    # Creates .venv, installs [dev,viz], runs checks & ruff
+bash scripts/setup.sh
 source .venv/bin/activate
 ```
 
-### Setup (Windows — Git Bash)
+Portable manual setup (Windows Git Bash activation shown separately):
 
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate
+source .venv/bin/activate             # Windows Git Bash: source .venv/Scripts/activate
 python -m pip install -e '.[dev,viz]'
-python scripts/check_environment.py      # Verifies Shapely/PyProj, OSQP, and Clarabel
+python scripts/check_environment.py
 ```
 
-### Verification & Execution Commands
+Core dependencies are NumPy, SciPy, CVXPY, OSQP, Clarabel, Shapely, and pyproj.
+The `viz` extra adds Plotly/Matplotlib and is needed for the viewer, plotting CLIs,
+and complete tests. The `dev` extra adds pytest/Ruff. `pyproject.toml` defines the
+supported ranges; `requirements-lock.txt` is the verified Linux/Python 3.12 version
+snapshot, including transitive dependencies for both extras. It has no package hashes
+and does not promise identical resolution on other platforms. To use that snapshot:
 
 ```bash
-# 1. Run full automated test suite (56 pytest tests + Node viewer UI test + Ruff linter)
-python -m pytest -q
+python -m pip install -r requirements-lock.txt
+python -m pip install -e '.[dev,viz]' --no-deps
+```
+
+## Verify and run
+
+```bash
+python scripts/check_environment.py
+python -m pytest -q                  # 56 tests, including a local HTTP server
 node tests/check_viewer_ui.cjs
 ruff check src scripts tests
 
-# 2. Solve Easy Problem (Independent QPs -> outputs/corridors/dla5-urban-n3/)
-python scripts/solve_corridors.py
-
-# 3. Solve Hard Problem (Coordinated SCP -> outputs/coordinated/dla5-urban-n3/)
-python scripts/solve_coordinated.py
-
-# 4. Run Easy-Problem Solver Comparison (Clarabel vs. Barrier+Newton vs. Barrier+GD)
-python scripts/compare_easy_methods.py
-
-# 5. Newton / equality-constrained Newton / barrier analyses and shadow prices
-python scripts/newton_analysis.py              # real drone 1 -> outputs/newton/
-python scripts/newton_analysis.py --synthetic  # includes gradient (Armijo/Wolfe) and coordinate descent
-python scripts/shadow_prices.py                # duals of the saved coordinated run
-
-# 6. Run Full Parameter Sweep (fleet size, D_safe, horizon, lanes vs free altitude, unknown heights)
-python scripts/run_experiments.py --include-n5
-
-# 7. Gather every figure for slides and the report -> outputs/figures/
-python scripts/collect_figures.py
-
-# Or execute the entire pipeline in one logged script:
-bash scripts/run_all.sh
+python scripts/solve_corridors.py    # independent QPs + overview/diagnostics
+python scripts/solve_coordinated.py  # SCP + baseline comparisons + diagnostics
+python scripts/viewer.py             # open http://127.0.0.1:8765; Ctrl+C stops it
 ```
 
-### Interactive viewer
+The HTTP test needs permission to bind a loopback socket. Outputs go to
+`outputs/corridors/dla5-urban-n3/`, `outputs/coordinated/dla5-urban-n3/`, and
+`outputs/viewer/dla5-urban-n3/`, respectively. `--config`, `--output`, and (for the
+solver CLIs) `--overrides` customize runs; use `--help` for details. Specify a distinct
+output directory when changing scenarios. The earlier hover-only regression runs with
+`python scripts/solve_independent.py --coordinate`.
+
+Analysis and full reproduction:
 
 ```bash
-python scripts/viewer.py   # then open http://127.0.0.1:8765
+python scripts/compare_easy_methods.py                  # QP / barrier Newton / gradient
+python scripts/compare_easy_methods.py --skip-gradient  # faster second-order comparison
+python scripts/newton_analysis.py                      # real drone 1
+python scripts/newton_analysis.py --synthetic            # includes first-order variants
+python scripts/shadow_prices.py                         # needs saved coordinated run
+python scripts/run_experiments.py --include-n5           # tracked five-stop input included
+python scripts/run_experiments.py --only n2,n3            # selected cases; merges summary
+python scripts/collect_figures.py                        # gather available generated PNGs
+bash scripts/run_all.sh --with-n5                        # full pipeline, logs, measured docs
 ```
 
-- **Compare solutions:** toggle **Coordinated (SCP)** / **Independent (QP)** to see
-  closest-approach conflict markers (red ✕), show the corridor cells, and scrub through the
-  trajectories. A strip of key results (status, effort, price of realism, closest pair, launch
-  delay, solve time) sits above the scene.
-- **Playback:** speed 1×–16×; **Space** play/pause, **←/→** step 1 s (Shift: 10 s), **Home**
-  restart. The live telemetry panel shows each drone's phase, altitude and speed, and the current
-  distance of every pair against D_safe. **Iso / Top / Side** set the 3D camera; on the map the
-  flown part of each route is bold and hovering a building shows its height.
-- **Height editing:** the 191 buildings with no height tag are orange (default 20 m).
-  Right-click one in the 2D view (or Shift-click / **Select all unknown**) to set a height,
-  then **Apply edits & optimize** to rebuild corridors and trajectories live.
-- **Result cache:** a cold coordinated solve takes about 50 s, so finished results are saved to
-  `outputs/viewer/dla5-urban-n3/cache/` and reused when the inputs, settings, height edits and
-  solver code are all unchanged. Restarting the viewer or re-applying a known edit is then
-  instant (status line: *⚡ from cache*). Delete that folder to force a fresh solve. The CLI
-  scripts do not use this cache.
+The full pipeline can take tens of minutes or longer depending on hardware and BLAS
+threading. Runtimes in the report are measurements, not execution guarantees.
+`run_all.sh` rewrites the four generated analysis tables in `docs/`. Figure collection
+lists missing sources; run their generators first.
 
-Full details, HTTP interface and a viva demo script: [docs/viewer.md](docs/viewer.md).
+## Data preparation
 
-## Repository structure
+All three processed instances, both OSM caches, and the compressed 9,164-route Amazon
+merge are tracked. The source splits are unnecessary for normal execution.
+
+```bash
+python scripts/prepare_instance.py                      # rebuild small two-stop input
+python scripts/prepare_corridor_instance.py --n 3        # rebuild urban main input
+python scripts/prepare_corridor_instance.py --n 5        # rebuild nested five-stop input
+```
+
+These commands overwrite derived data; they are optional for reproduction. Fetching a
+new region or importing original route splits is documented in [data/README.md](data/README.md).
+
+## Viewer
+
+Toggle independent/coordinated plans, inspect conflicts, display corridors, and play or
+scrub trajectories. Space toggles playback; arrows step time; Home restarts. Camera
+presets and live telemetry help inspect the same verified trajectories used by the CLI.
+
+Unknown-height buildings are editable: right-click or Shift-select, queue heights, then
+apply edits to optimize. Recorded/levels-derived heights are protected. Applied edits
+persist in `outputs/viewer/<output-name>/height-overrides.json`; the default output path
+is fixed by the CLI, not inferred from `--config`. Completed solves are cached by inputs,
+settings, edits, and solver source; cache hits reuse the earlier verification. See
+[docs/viewer.md](docs/viewer.md) for controls and HTTP behavior.
+
+## Directory structure
 
 ```text
-├── configs/                  # Editable scenario JSONs (dla5-urban, dla5-urban-n5, dla5-overhead, dla5-corridors)
-├── data/
-│   ├── raw/                  # Merged Amazon DLA5 routes (.json.gz) and SHA-256 verified OSM caches
-│   └── processed/            # Pre-built scenario instances (dla5-n2, dla5-urban-n3, dla5-urban-n5)
-├── docs/                     # Implementation plan, mathematical derivations, phase notes & phase5-results.md
-├── outputs/                  # Generated trajectories, diagnostics, plots & sweep CSVs (git-ignored)
-├── scripts/                  # CLI entry points for environment setup, data prep, solvers, sweeps & viewer
-├── src/safe_skies/
-│   ├── data.py, osm.py, geometry.py        # WGS84 -> local UTM metres & 3D building extrusion
-│   ├── planning.py                         # Ground pad search & overlapping convex corridor builder
-│   ├── solvers.py                          # Per-drone convex QP formulation (CVXPY / Clarabel / OSQP)
-│   ├── descent.py                          # From-scratch barrier method: Newton, KKT-system Newton, gradient & coordinate descent
-│   ├── scp.py                              # Coordinated SCP solver with hyperplane cuts & launch retiming
-│   ├── verification.py                     # Continuous-time verifier and KKT optimality certificate
-│   ├── experiments.py                      # Automated sweep runner and Price-of-Realism aggregator
-│   ├── viewer.py, visualization.py         # Local HTTP server and standalone 3D HTML/PNG plotters
-│   └── overhead.py                         # Two-drone overhead regression baseline
-├── report/                   # LaTeX report draft (figures from outputs/figures)
-└── tests/                    # 56 pytest unit/integration tests and Node.js viewer UI test suite
+configs/                    four scenario JSON configurations
+data/raw/amazon/            merged routes, manifest, source notice and licence
+data/raw/osm/               expanded urban and small-instance Overpass caches
+data/processed/             small N=2, urban N=3 and urban N=5 inputs
+docs/                       formulation, results, analysis tables, viewer and viva guides
+outputs/                    ignored generated runs/cache and local height overrides
+scripts/                    setup, data preparation, solves, analysis and figure collection
+src/safe_skies/              Python package
+  data.py, osm.py, geometry.py     route selection, cached downloads, metric geometry
+  planning.py, overhead.py         surface corridors and overhead regression
+  solvers.py, descent.py, scp.py   QPs, course solvers and coordination
+  verification.py                 continuous feasibility and numerical KKT checks
+  experiments.py                  shared runners, metrics and JSON output
+  preview.py, visualization.py     standalone previews and plots
+  viewer.py, web/                 HTTP editor, HTML/CSS/JavaScript assets
+report/PROJECT_REPORT.tex   comprehensive LaTeX report with eight included figures
+PROJECT_REPORT.md           comprehensive model, implementation and experiment report
+tests/                      numerical/geometry/HTTP tests and Node UI handler tests
 ```
 
-## Documentation
+## Documentation and attribution
 
-| Doc | What's in it |
-| :--- | :--- |
-| [formulation.md](docs/formulation.md) | Pipeline stages, dynamics, easy QP, SCP, price-of-realism definition |
-| [results.md](docs/results.md) | Main scenario, solver comparison, course-method analyses, parameter sweeps |
-| [viva-guide.md](docs/viva-guide.md) | Theory primer, code walkthrough with line references, likely questions |
-| [viva-explained.md](docs/viva-explained.md) | The same theory and code walkthrough in plain words, with analogies |
-| [viva-mock-sequence.md](docs/viva-mock-sequence.md) | Viva: the likely order of questions with model answers (mock run-through) |
-| [board-formulation.md](docs/board-formulation.md) | One-page version of the maths to reproduce on a board (viva) |
-| [viva-project-qa.md](docs/viva-project-qa.md) | Viva: data choices, method choices, problems faced, overall idea |
-| [viewer.md](docs/viewer.md) | Interactive viewer: controls, result cache, HTTP interface, viva demo script |
-| [implementation-plan.md](docs/implementation-plan.md) | Original plan and design decisions |
-| Phase notes | [1 Data](docs/phase1-status.md) · [2 Independent QP](docs/phase2-status.md) · [3 Corridors & editor](docs/phase3-status.md) · [4 Coordinated SCP](docs/phase4-status.md) · [5 Notes](docs/phase5-status.md) / [results](docs/phase5-results.md) · [6 Methods & analysis](docs/phase6-status.md) |
-| [data/README.md](data/README.md) | Data provenance, licences, checksums |
+- [Illustrated LaTeX report](report/PROJECT_REPORT.tex) and [build instructions](report/README.md).
+- [Markdown report](PROJECT_REPORT.md): complete technical account and experimental results.
+- [Formulation](docs/formulation.md) and [results](docs/results.md): concise model and benchmark tables.
+- [Viva guide](docs/viva-guide.md) and [board formulation](docs/board-formulation.md): study aids.
+- [Viewer](docs/viewer.md): usage, cache and API.
+- [Data provenance](data/README.md): sources, checksums and assumptions.
+- Generated historical analyses: [solver comparison](docs/phase5-results.md),
+  [real Newton](docs/phase6-results.md), [synthetic methods](docs/phase6-results-synthetic.md),
+  [shadow prices](docs/phase6-shadow-prices.md).
 
-## Data attribution
-
-Map building geometries © OpenStreetMap contributors, available under the Open Database License (ODbL). Delivery depot and dropoff coordinates are derived from the Amazon Last-Mile Routing Research Challenge dataset, licensed under CC BY-NC 4.0 for non-commercial academic research only. See [Data Policy](data/README.md) for full provenance and checksum details.
+Building data © OpenStreetMap contributors, ODbL. Amazon Last Mile Routing Research
+Challenge data is CC BY-NC 4.0. Source licence/notice files are retained with the data.

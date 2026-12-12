@@ -10,12 +10,9 @@ from pathlib import Path
 from shapely.geometry import Point, shape
 
 from safe_skies.data import load_routes, local_frame, make_instance, route_candidate, shortlist
+from safe_skies.experiments import write_json
 from safe_skies.geometry import reconstruct_buildings
 from safe_skies.preview import save_preview
-
-
-def write_json(path, value):
-    path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
 
 
 def main():

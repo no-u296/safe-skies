@@ -102,10 +102,7 @@ def save_diagnostics(path, scenario, trajectory, report):
     axes[2].axhline(cfg["acceleration_component_limit_m_s2"], color="grey", linestyle="--")
     fine_time = np.linspace(0, time[-1], 601)
     dt = scenario["dt_s"]
-    indices = np.minimum((fine_time/dt).astype(int), len(time)-2)
-    tau = (fine_time-time[indices])[None, :, None]
-    p, v, a = (trajectory[k] for k in ("position_m", "velocity_m_s", "acceleration_m_s2"))
-    samples = p[:, indices]+tau*v[:, indices]+0.5*tau*tau*a[:, indices]
+    samples = continuous_positions(trajectory, dt, fine_time)
     for pair in report["pairwise_minima"]:
         i, j = pair["drones"]
         axes[3].plot(fine_time, np.linalg.norm(samples[i]-samples[j], axis=1),

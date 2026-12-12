@@ -1,7 +1,7 @@
 # Data handling
 
-All inputs needed to run the project are tracked in Git (about 21 MB). Nothing
-needs downloading to reproduce the results. Updated 7 November 2026.
+All inputs needed to run the project are tracked in Git (about 22.2 MiB on disk, including the compressed route archive). Nothing
+needs downloading to reproduce the results. Audited 13 December 2026.
 
 ## What is in the repository
 
@@ -13,11 +13,14 @@ needs downloading to reproduce the results. Updated 7 November 2026.
 | `raw/osm/dla5-expanded/` | Main-scenario OSM cache: 1,511 raw elements, query, retrieval metadata, SHA-256 |
 | `raw/osm/dla5-n2-87ff14688b/` | Small-instance OSM cache: 65 raw elements, query, metadata |
 | `processed/dla5-urban-n3/` | Main instance: 3 stops, 1,510 local-metre footprints, summary, candidate audit |
+| `processed/dla5-urban-n5/` | Nested five-stop instance; same footprints and selection rule as N=3 |
 | `processed/dla5-n2-87ff14688b/` | Small two-stop instance used by the overhead regression |
 
-Not tracked: `raw/amazon/route_data.json` and `raw/amazon/eval_route_data.json`
-(79 MB and 38 MB copies that the merged file replaces) and everything in
-`../outputs/`, which the scripts regenerate. If you have the original splits,
+Removed as redundant after verifying every route against the merged archive:
+`raw/amazon/route_data.json` and `raw/amazon/eval_route_data.json`
+(78,972,162 and 37,777,768 bytes respectively). Generated runs under `../outputs/`
+were also removed; the saved manual height override was preserved. Outputs are ignored
+by Git except for `.gitkeep`. If you have the original splits,
 `scripts/import_amazon.py` rebuilds the merged file and manifest. Plain-JSON
 combined copies of the dataset are not tracked: they are 117–179 MB, above GitHub's
 100 MB per-file limit, and carry the same content as the 17 MB gzip.
@@ -36,15 +39,16 @@ checksum with the same element count; Overpass is live, so a re-download can dif
 by direct footprint intersections with at least 150 m between stops. Source unknown
 heights remain null. Default/manual heights are saved separately with modeled runs,
 and explicit/levels-derived heights are protected in the editor. Surface pads are
-free-ground/terrace assumptions. See [phase 3 status](../docs/phase3-status.md).
+free-ground/terrace assumptions. See [the project report](../PROJECT_REPORT.md).
 
 ## Instance IDs
 
-An ID is `<station>-n<stops>-<10 hex>`, a hash of the instance content (route, stops,
+The small-instance ID is `<station>-n<stops>-<10 hex>`, a hash of the instance content (route, stops,
 depot, projection, bbox, selection settings). It deliberately excludes the source
 file's location and checksum, so the same selection gets the same ID on any machine.
 The small instance is `dla5-n2-87ff14688b`; the earlier documents' `dla5-n2-738bfaccc9`
-was the same selection under a hash that included a local file path.
+was the same selection under a hash that included a local file path. The urban
+instances instead use the explicit names `dla5-urban-n3` and `dla5-urban-n5`.
 
 ## Amazon routes
 
@@ -60,9 +64,8 @@ travel-time and sequence files are not needed.
 | Combined | 9,164 | 9,184 |
 
 The evaluation file contains 20 fewer routes than the published count; the cause
-has not been established. It is not a merge error on our side: the team's earlier
-`route_data_combined.json` (outside this repo) holds exactly the same 9,164 routes,
-all identical to this merged file (checked 7 November 2026). Do not describe this copy as the complete 9,184 routes.
+has not been established. The audit verified both original source splits route-by-route against the merged
+archive before removing the redundant splits. Do not describe this copy as the complete 9,184 routes.
 It is sufficient for small instances. Source NaN zone IDs are preserved in the
 merged file; the pipeline does not use `zone_id`, and instance exports carry only
 stop IDs and coordinates, so no NaN reaches them.
@@ -90,7 +93,7 @@ python scripts/fetch_osm.py --bbox SOUTH WEST NORTH EAST --output data/raw/osm/<
 The downloader tries `overpass-api.de`, then `overpass.private.coffee`, with retries,
 and rejects incomplete responses. `Errno 101: Network is unreachable` is a
 connectivity failure that fallback cannot fix; rerun when the network works.
-Use a small box to avoid timeouts. The master's sample LA area
+Use a small box to avoid timeouts. The earlier sample LA area
 (`34.088 -118.295 34.103 -118.276`) is optional and unused by the main scenario;
 `prepare_instance.py` previews it if cached at `raw/osm/sample-la/`.
 
@@ -100,7 +103,7 @@ supply a modeled height for unknown buildings, flagged as an assumption.
 
 ## Provenance rules
 
-Every real instance records source file checksums, route and stop IDs, source URLs,
+Real instances and their accompanying manifests record source checksums, route and stop IDs, source URLs,
 the query/bounding box, retrieval date, coordinate transform, height-source counts
 and the missing-height policy. Raw OSM responses are preserved so experiments do not
 depend on live API availability. Derived geometry is in local metres and is not
@@ -109,8 +112,8 @@ WGS84 GeoJSON. Small synthetic fixtures for tests live in the test files.
 ## Licensing and attribution
 
 - OpenStreetMap: ODbL, <https://www.openstreetmap.org/copyright>. Keep
-  `© OpenStreetMap contributors` in map views and exported figures. Redistributing
-  the cached extracts here is permitted with that attribution.
+  `© OpenStreetMap contributors` in map views and exported figures. Redistributed database extracts also retain the ODbL licensing obligations; attribution
+  alone does not replace the licence terms.
 - Amazon challenge data: CC BY-NC 4.0, so **attribution and non-commercial use only**.
   Merchan et al. (2022), *2021 Amazon Last Mile Routing Research Challenge: Data Set*,
   Transportation Science, <https://doi.org/10.1287/trsc.2022.1173>.

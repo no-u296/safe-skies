@@ -281,7 +281,7 @@ def prepare_corridor_scenario(instance, buildings, config, overrides=None):
         # Fix which cell each interval uses *before* optimizing: choosing cells inside the
         # optimizer would be combinatorial (non-convex). Reserve several intervals for every
         # cell, then distribute the rest by path length.
-        counts = np.full(len(chain), 6, dtype=int)
+        counts = np.full(len(chain), MIN_CELL_INTERVALS, dtype=int)
         remaining = cfg["intervals"]-int(counts.sum())
         if remaining < 0:
             raise ValueError("Too few intervals for corridor; increase discretization and duration")

@@ -1,0 +1,289 @@
+{
+  "audit_date": "2026-12-13",
+  "python": "3.12.3",
+  "platform": "Linux x86_64",
+  "host_cpu": "Intel Core i7-13620H",
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "timing_scope": "Non-isolated audit runs; simultaneous jobs and host load not controlled. Coordinated runner excludes final CLI plotting.",
+  "commands": [
+    "python scripts/solve_coordinated.py --output /tmp/safe-skies-audit/coordinated",
+    "python scripts/compare_easy_methods.py --skip-gradient --output /tmp/safe-skies-audit/methods"
+  ],
+  "software_versions": {
+    "numpy": "2.5.4",
+    "cvxpy": "1.9.3",
+    "clarabel": "0.11.1",
+    "shapely": "2.2.0",
+    "plotly": "6.9.0"
+  },
+  "coordinated": {
+    "status": "verified_coordinated",
+    "selected_timing": "delay drone 3 by 16 s",
+    "launch_delay_s": [
+      0.0,
+      0.0,
+      16.0
+    ],
+    "objective_independent": 89.1246111624072,
+    "objective_independent_same_timing": 88.80416839845228,
+    "objective_coordinated": 88.82589816896038,
+    "price_of_realism_pct": 0.024469313659471234,
+    "price_of_realism_vs_original_timing_pct": -0.33516330624152485,
+    "wall_time_s": 79.85575993800012,
+    "scp_summary": {
+      "converged": true,
+      "reason": "converged",
+      "iterations": 5,
+      "refinement_rounds": 2,
+      "effort": 88.82589816896038,
+      "min_continuous_separation_m": 9.99999896001759,
+      "separation_satisfied": true,
+      "wall_time_s": 6.104567590999068
+    }
+  },
+  "verification": {
+    "independent": {
+      "schema_version": 1,
+      "independent_feasible": true,
+      "joint_feasible": false,
+      "separation_satisfied": false,
+      "tolerance": 0.0001,
+      "violations": {
+        "time_grid_s": 0.0,
+        "position_dynamics_m": 1.1519570020102066e-12,
+        "velocity_dynamics_m_s": 5.680109160799418e-13,
+        "start_position_m": 9.281935116113894e-15,
+        "end_position_m": 2.2737367544323206e-13,
+        "boundary_velocity_m_s": 1.6456764570105627e-15,
+        "velocity_component_m_s": 0.0,
+        "acceleration_component_m_s2": 0.0,
+        "corridor_m": 0.0,
+        "building_certificate_failure": 0.0
+      },
+      "pairwise_minima": [
+        {
+          "drones": [
+            0,
+            1
+          ],
+          "minimum_distance_m": 9.285432946667115,
+          "time_s": 10.303629448890584,
+          "knot_minimum_m": 9.305621958094353
+        },
+        {
+          "drones": [
+            0,
+            2
+          ],
+          "minimum_distance_m": 1.9461763699492607,
+          "time_s": 20.566185213916317,
+          "knot_minimum_m": 3.038133582690539
+        },
+        {
+          "drones": [
+            1,
+            2
+          ],
+          "minimum_distance_m": 18.1522668146107,
+          "time_s": 14.327059605896224,
+          "knot_minimum_m": 18.173002414555114
+        }
+      ],
+      "objective_recomputed": 89.1246111624072,
+      "building_certificate": "Bezier arc in assigned convex prism; every prism rechecked against modeled obstacles",
+      "scope": "Feasibility under scenario height assumptions; no observed height guarantee"
+    },
+    "independent_same_timing": {
+      "schema_version": 1,
+      "independent_feasible": true,
+      "joint_feasible": false,
+      "separation_satisfied": false,
+      "tolerance": 0.0001,
+      "violations": {
+        "time_grid_s": 0.0,
+        "position_dynamics_m": 1.1519570020102066e-12,
+        "velocity_dynamics_m_s": 5.680109160799418e-13,
+        "start_position_m": 1.1760253716104682e-14,
+        "end_position_m": 2.2737367544323206e-13,
+        "boundary_velocity_m_s": 2.6262112845083514e-15,
+        "velocity_component_m_s": 0.0,
+        "acceleration_component_m_s2": 0.0,
+        "corridor_m": 0.0,
+        "building_certificate_failure": 0.0
+      },
+      "pairwise_minima": [
+        {
+          "drones": [
+            0,
+            1
+          ],
+          "minimum_distance_m": 9.285432946667115,
+          "time_s": 10.303629448890584,
+          "knot_minimum_m": 9.305621958094353
+        },
+        {
+          "drones": [
+            0,
+            2
+          ],
+          "minimum_distance_m": 8.716858937767494,
+          "time_s": 10.398050076081617,
+          "knot_minimum_m": 8.811143307566804
+        },
+        {
+          "drones": [
+            1,
+            2
+          ],
+          "minimum_distance_m": 10.642609253058126,
+          "time_s": 11.357658256349419,
+          "knot_minimum_m": 10.845603720019175
+        }
+      ],
+      "objective_recomputed": 88.80416839845228,
+      "building_certificate": "Bezier arc in assigned convex prism; every prism rechecked against modeled obstacles",
+      "scope": "Feasibility under scenario height assumptions; no observed height guarantee"
+    },
+    "coordinated": {
+      "schema_version": 1,
+      "independent_feasible": true,
+      "joint_feasible": true,
+      "separation_satisfied": true,
+      "tolerance": 0.0001,
+      "violations": {
+        "time_grid_s": 0.0,
+        "position_dynamics_m": 3.9766800963292326e-13,
+        "velocity_dynamics_m_s": 3.802513859341161e-15,
+        "start_position_m": 7.105427357601002e-15,
+        "end_position_m": 2.2737367544323206e-13,
+        "boundary_velocity_m_s": 7.929472337388241e-17,
+        "velocity_component_m_s": 0.0,
+        "acceleration_component_m_s2": 0.0,
+        "corridor_m": 2.2737367544323206e-13,
+        "building_certificate_failure": 0.0
+      },
+      "pairwise_minima": [
+        {
+          "drones": [
+            0,
+            1
+          ],
+          "minimum_distance_m": 9.99999896001759,
+          "time_s": 9.739598521674512,
+          "knot_minimum_m": 10.010633728989681
+        },
+        {
+          "drones": [
+            0,
+            2
+          ],
+          "minimum_distance_m": 9.999999251868656,
+          "time_s": 10.294719667042276,
+          "knot_minimum_m": 10.041398379532286
+        },
+        {
+          "drones": [
+            1,
+            2
+          ],
+          "minimum_distance_m": 11.389201286289593,
+          "time_s": 11.378019726986475,
+          "knot_minimum_m": 11.598568385394724
+        }
+      ],
+      "objective_recomputed": 88.82589816896038,
+      "building_certificate": "Bezier arc in assigned convex prism; every prism rechecked against modeled obstacles",
+      "scope": "Feasibility under scenario height assumptions; no observed height guarantee"
+    }
+  },
+  "easy_methods": [
+    {
+      "method": "qp",
+      "label": "QP (Clarabel)",
+      "objective": 89.1246111624072,
+      "gap_pct": 0.0,
+      "iterations": 73,
+      "wall_time_s": 0.7576870160010003,
+      "status": "optimal",
+      "independent_feasible": null,
+      "kkt_certified": true,
+      "kkt_stationarity_max": 5.808785985817197e-10,
+      "kkt_active_rows": [
+        809,
+        847,
+        1019
+      ]
+    },
+    {
+      "method": "newton",
+      "label": "Barrier + Newton",
+      "objective": 89.12461970282101,
+      "gap_pct": 9.582553786827441e-06,
+      "per_drone_gap_pct": [
+        1.2652977737966992e-05,
+        7.73120731972956e-06,
+        1.2570739707685815e-05
+      ],
+      "iterations": 181,
+      "barrier_stages": [
+        8,
+        8,
+        8
+      ],
+      "wall_time_s": 89.49685633500121,
+      "status": "optimal",
+      "independent_feasible": true,
+      "kkt_certified": true,
+      "kkt_stationarity_max": 4.391904691807849e-05,
+      "kkt_active_rows": [
+        809,
+        495,
+        1019
+      ]
+    }
+  ],
+  "not_rerun": [
+    "full parameter sweeps",
+    "budget-limited gradient benchmark",
+    "extended Newton and synthetic analyses",
+    "shadow prices"
+  ],
+  "final_smoke_checks": {
+    "final-independent": {
+      "status": "verified_independent",
+      "objective": 89.1246111624072,
+      "joint_feasible": false,
+      "plots_exported": [
+        "overview.png",
+        "diagnostics.png"
+      ]
+    },
+    "final-overhead": {
+      "status": "verified_independent",
+      "objective": 11.277028982228359,
+      "joint_feasible": false,
+      "coordinated_status": "verified_coordinated",
+      "objective_coordinated": 11.277050064562921,
+      "price_of_realism_pct": 0.00018694936933986693,
+      "plots_exported": [
+        "preview.html",
+        "diagnostics.png"
+      ]
+    }
+  },
+  "checks": {
+    "pytest": {
+      "passed": 56,
+      "wall_time_s": 67.53
+    },
+    "ruff": "passed",
+    "node_ui_handlers": "passed",
+    "javascript_syntax": "passed",
+    "shell_syntax": "passed",
+    "pip_check": "passed",
+    "local_markdown_links": "passed"
+  }
+}

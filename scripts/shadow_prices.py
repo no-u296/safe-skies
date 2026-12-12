@@ -129,12 +129,13 @@ def markdown(speed, sep, run):
     for sign, key in ((+1, "effort_at_D_plus"), (-1, "effort_at_D_minus")):
         if sep[key] is None:
             lines.append(f"At D_safe {'+' if sign > 0 else '−'}{d} m SCP did not reach separation "
-                         "under this timing (the shared corridor is at most 10 m wide), so that "
-                         "side has no finite difference.")
+                         "under this timing, so that side has no finite difference. This is not "
+                         "a proof of infeasibility.")
     lines += ["", f"The multipliers come from re-solving the converged linearized subproblem at the "
               f"reported solution (J {sep['objective']:.6f} → {sep['resolve_objective']:.6f}, "
               f"max move {sep['resolve_step_m']:.1f} m along a nearly flat valley of near-optimal "
-              "trajectories). Σλ is stable to the sample set and trust-region radius used.", ""]
+              "trajectories). These are local sensitivities of a linearized subproblem, "
+              "not guaranteed derivatives of the globally optimized non-convex problem.", ""]
     return "\n".join(lines)
 
 

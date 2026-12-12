@@ -120,10 +120,12 @@ def kkt_certificate(scenario, corridor, trajectory, drone, active_tolerance=1e-3
     nonnegative least squares, so condition 2 holds by construction and lambda = 0 on the
     other rows. Interior-point solutions satisfy condition 3 only approximately (each active
     row keeps a slack of about 1/(t lambda)), so complementarity is measured as the duality
-    gap lambda^T (h - G z): with stationarity, J(z) - J* <= lambda^T (h - G z). The point is
-    certified epsilon-optimal when the relative stationarity residual, the primal violation
-    and the relative gap are below their tolerances. A gradient-descent iterate far from the
-    optimum fails on stationarity; solver and barrier-Newton optima pass.
+    gap lambda^T (h - G z): with exact stationarity, J(z) - J* <= lambda^T (h - G z).
+    The numerical certificate checks stationarity, primal feasibility and complementarity
+    against tolerances. With nonzero stationarity residual, complementarity alone is not a
+    rigorous suboptimality bound. A gradient-descent iterate far from the optimum fails on
+    stationarity; solver and barrier-Newton optima pass. Use verify() separately to validate
+    the saved position and velocity arrays; this function checks reduced accelerations.
     """
     from scipy.optimize import nnls
 

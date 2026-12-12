@@ -37,10 +37,10 @@ $$\|v_i[k]\|_\infty \le v_{\max} = 10\ \text{m/s}, \qquad \|u_i[k]\|_\infty \le 
 
 *"Buildings are avoided by staying inside a chain of convex boxes."*
 
-$$p_i[k] \in \mathcal{C}_{i,m(k)} = \{\, x : A_{i,m}\, x \le b_{i,m} \,\}$$
+$$c \in \mathcal{C}_{i,m(k)} = \{\, x : A_{i,m}\, x \le b_{i,m} \,\}, \quad c \in \{p_i[k], p_i[k]+\tfrac{\Delta t}{2}v_i[k], p_i[k+1]\}$$
 
 *Each interval $k$ is assigned, before optimizing, to a convex prism $\mathcal{C}$ that avoids every
-building (with a 3 m margin). Staying inside a convex set is a linear constraint. Inside an interval
+building (3 m horizontal inflation and normally 2 m vertical clearance; owning-roof contact is excepted). Staying inside a convex set is a linear constraint. Inside an interval
 the position is a Bézier curve with control points $p_i[k]$, $p_i[k] + \tfrac{\Delta t}{2} v_i[k]$ and
 $p_i[k+1]$; if those three points are in $\mathcal{C}$, the whole arc is.*
 
@@ -84,11 +84,11 @@ $$\|p_i[k] - \hat p_i[k]\|_\infty \le \rho$$
 $$\min \quad J + \lambda \sum_{i<j,\,\tau} s_{ij}(\tau) \qquad (\lambda = 1000)$$
 
 *Because $\hat n^\top d \le \|d\|$ for any $d$, a cut with zero slack guarantees the true constraint: it
-is a conservative approximation. The slack keeps each QP feasible, and the penalty drives it to zero.
+is a conservative approximation. Slack relaxes separation; the penalty encourages it to approach zero.
 The trust region keeps us where the linearization is valid. Repeat until the slack is zero and the
-paths stop moving. The result is a local optimum.*
+paths settle, then verify the entire continuous motion. This provides a feasible candidate, without an optimality guarantee.*
 
-If the cuts cannot all hold (a shared corridor), delay a drone's launch by $\delta \in \{2, 4, 8, 16\}$ s.
+If SCP fails under the current schedule, try retiming a drone's launch by $\delta \in \{2, 4, 8, 16\}$ s.
 
 ## 7. Price of realism
 
@@ -108,15 +108,19 @@ $$\text{PoR} = \frac{J_{\text{coordinated}} - J_{\text{independent, same timing}
 | Is the easy problem convex? Why? | Convex quadratic objective, and every constraint is linear (dynamics, boxes, halfspaces). |
 | Why is the hard one not convex? | The pairwise distance $\ge 10$ m is the outside of a ball. |
 | Why linearize that way? | The halfspace along $\hat n$ lies inside the true feasible region, so satisfying it guarantees the real constraint. |
-| Why the slack? | Without it a linearized QP can be infeasible and SCP would stop; with a large penalty it goes to zero when a solution exists. |
+| Why the slack? | Without it a linearized QP can be infeasible and SCP would stop; the penalty encourages zero slack, without guaranteeing convergence. |
 | What is the trust region for? | The linearization is only good near the current path. |
-| Is it the global optimum? | The easy problem yes (KKT certificate); the hard problem only locally. |
+| Is it the global optimum? | Exact KKT certifies the convex easy problem; the code checks numerical tolerances. SCP has no optimality guarantee. |
 | How many variables and constraints? | After eliminating the dynamics: 714 variables and 7,170 inequalities per drone. |
 
 ## Writing tips
 
 - Write the notation first; examiners follow better when symbols are defined before use.
-- Draw one small picture next to block 5: two circles of radius 10 m that must not overlap.
+- Draw one small picture next to block 5: a forbidden displacement ball of radius 10 m and a supporting halfspace.
 - If you forget a coefficient, say what it means instead of freezing (for example, "the $\Delta t$ factor
   makes it an integral of the squared acceleration").
 - If time is short, write blocks 1–4 only; they are the easy problem and the foundation.
+
+Reported launch delays add time in a takeoff cell; they do not force stationary
+waiting. Closest approach is computed from cubic stationary-point roots, with the
+scenario tolerance applied. See [the report](../PROJECT_REPORT.md) for details.

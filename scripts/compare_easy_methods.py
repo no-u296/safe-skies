@@ -172,9 +172,10 @@ def write_markdown(path, rows, label, budget):
               "The KKT certificate (`verification.kkt_certificate`) checks primal and dual",
               "feasibility, complementary slackness and stationarity of the reduced QP with",
               "multipliers recovered by nonnegative least squares. For a convex QP these",
-              "conditions are sufficient for global optimality. Certified (epsilon-KKT) when the relative",
-              "stationarity residual is at most 1e-4 and the duality gap λᵀs (which bounds J − J*) is at",
-              "most 1e-5 · J.", ""]
+              "exact conditions are sufficient for global optimality. The numerical certificate requires",
+              "relative stationarity at most 1e-4, primal violation at most 1e-6, the scaled",
+              "acceleration equality check, and λᵀs at most 1e-5 · max(1, J). With nonzero",
+              "stationarity residual, λᵀs alone is not a rigorous suboptimality bound.", ""]
     Path(path).write_text("\n".join(lines), encoding="utf-8")
 
 

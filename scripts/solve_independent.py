@@ -8,16 +8,12 @@ from pathlib import Path
 
 import numpy as np
 
-from safe_skies.experiments import price_of_realism
+from safe_skies.experiments import price_of_realism, write_json
 from safe_skies.overhead import prepare_scenario
 from safe_skies.scp import solve_scp
 from safe_skies.solvers import solve_independent
 from safe_skies.verification import verify
 from safe_skies.visualization import save_diagnostics, save_trajectory_preview
-
-
-def write_json(path, value):
-    path.write_text(json.dumps(value, indent=2, allow_nan=False)+"\n")
 
 
 def main():

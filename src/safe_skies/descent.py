@@ -215,8 +215,8 @@ def _center(problem, z, t, method, options, log, stage):
     """Minimize F_t(z) = t J(z) - sum log(h - G z) from a strictly feasible z.
 
     Methods: Newton (stopping on the Newton decrement lambda^2/2), gradient descent and
-    cyclic coordinate descent (one iteration = one sweep over all coordinates, each an exact
-    1-D Newton step with backtracking). The log records the decrement (Newton) or the
+    cyclic coordinate descent (one iteration = one sweep over all coordinates, each a
+    1-D Newton update with backtracking). The log records the decrement (Newton) or the
     gradient norm (first-order methods) for convergence plots.
     """
     G, h, c = problem.G, problem.h, problem.scale
@@ -245,7 +245,7 @@ def _center(problem, z, t, method, options, log, stage):
                 converged = True
                 break
             z, residual = z.copy(), residual.copy()
-            for j in range(len(z)):  # exact 1-D Newton per coordinate, kept interior
+            for j in range(len(z)):  # damped 1-D Newton per coordinate, kept interior
                 column = columns[:, j]
                 inverse = 1.0/residual
                 first = t*c*z[j]+float(column@inverse)

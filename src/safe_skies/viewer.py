@@ -149,7 +149,6 @@ class Editor:
         self.output.mkdir(parents=True, exist_ok=True)
         self.override_path = self.output/"height-overrides.json"
         self.overrides = json.loads(self.override_path.read_text()) if self.override_path.exists() else {}
-        model_heights(self.buildings, self.config, self.overrides)
         self.lock = threading.Lock()
         self.revision, self.status, self.error, self.result = 0, "idle", None, None
         self.started_at = self.finished_at = None

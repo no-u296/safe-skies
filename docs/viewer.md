@@ -3,7 +3,8 @@
 `scripts/viewer.py` serves a loopback-only web app (default <http://127.0.0.1:8765>) that runs the
 same pipeline as the CLI scripts (independent QPs, coordinated SCP, continuous-time verification)
 and lets you edit assumed building heights and re-optimize. It is a front end to the solver, not a
-separate model: every number on screen comes from `run_coordinated_experiment`.
+separate model: successful coordination uses `run_coordinated_experiment`; the fallback uses
+`run_corridor_experiment`.
 
 ```bash
 python scripts/viewer.py                                   # main scenario, dla5-urban-n3
@@ -41,11 +42,13 @@ Shortcuts are ignored while typing in a number field. Map controls: right-click 
 A full coordinated solve of the main scenario takes about 50 s. Results are therefore cached on disk
 and reused.
 
-- **Location:** `outputs/viewer/<instance>/cache/<key>.json` (git-ignored, like all of `outputs/`).
+- **Location:** `<output>/cache/<key>.json`, default `outputs/viewer/dla5-urban-n3/cache/<key>.json` (git-ignored, like all of `outputs/`).
 - **Key:** SHA-256 over the instance, the building geometry, the full config (including the
   duration), the height overrides, **and a hash of the solver source files** (`planning.py`,
   `scp.py`, `solvers.py`, `verification.py`, `experiments.py`, `geometry.py`, `overhead.py`).
-  Changing any input, setting or solver file gives a new key, so a stale result cannot be shown.
+  The source fingerprint is computed at server startup; restart the server after editing
+  solver code. Dependency versions are not in the key: clear the cache after upgrading
+  numerical libraries.
 - **What is stored:** only solves that finished (coordinated or the independent fallback). Failures
   are never cached. Files are written atomically (temp file then rename); a corrupt file is treated
   as a miss and re-solved.
@@ -115,7 +118,7 @@ examiners redirect you.
    arrow keys) to **20.6 s**: the telemetry line *D1–D3 … TOO CLOSE* turns red. Say: "each drone is
    optimal on its own, but ‖pᵢ−pⱼ‖ ≥ 10 m couples them; this is the non-convex constraint."
 3. **Switch to Coordinated (SCP).** The tile turns *Verified*, closest pair 10.00 m, drone 3
-   launches 16 s later, J = 88.83 against 89.12. Press Play at 8× and let it fly. Say: "SCP linearizes
+   gets 16 s more in its takeoff cell, J = 88.83 against the same-timing independent 88.80 (original timing: 89.12). Press Play at 8× and let it fly. Say: "SCP linearizes
    the separation constraint into halfspace cuts and re-solves a convex QP each iteration; the
    launch delay resolves the shared depot corridor. The price of realism is +0.025 %."
 4. **Why so small?** Return to 20.6 s: D1–D3 is now at least 10 m. "The separation constraint is
@@ -123,8 +126,8 @@ examiners redirect you.
 5. **Corridors (optional, 30 s).** Toggle *Flight corridors*. "Each convex cell is a polytope, which
    is what makes each drone's problem a QP."
 6. **Height edit (optional, only if pre-warmed).** *Select all unknown* → set height → **Apply**.
-   The result is unchanged: "any building taller than the 8 m flight floor already forces the
-   corridors around it, so 10, 20 or 30 m give the identical problem." For a contrast, pre-warm a
+   The result is unchanged: "the tested 10, 20 and 30 m unknown-height settings all block the
+   8 m flight floor with the 2 m clearance policy, so 10, 20 or 30 m give the identical problem." For a contrast, pre-warm a
    very low height (about 4 m, which the sweep reports as J 89 → 39 because the drones can then
    fly over them; **check this on your machine before relying on it**). If you did not pre-warm,
    either skip this or fill the ~50 s with the SCP explanation: 12 launch-delay candidates solved
@@ -147,15 +150,20 @@ report's (J = 89.1246 independent, 88.8259 coordinated).
 continuous time between knots by the verifier, and the closest-pair numbers on screen come from
 that report. The red ✕ marks come from the verifier's pairwise minima, not from the animation.
 
-**Q: Can the cache show a stale answer?** The key contains the inputs, the settings, the height
-edits and a hash of the solver source files, so changing any of them gives a miss and a fresh
-solve. Only verified, finished solves are stored. A cache hit does not re-verify, so it trusts that
+**Q: Can the cache show a stale answer?** The key contains the inputs, settings, edits,
+and a solver source fingerprint captured at server startup. Restart after code edits
+and clear the cache after dependency upgrades. Completed coordinated results or
+independently feasible fallbacks are stored. A cache hit does not re-verify, so it trusts that
 file; deleting `outputs/viewer/*/cache/` forces a fresh solve.
 
-**Q: Why did the edit change nothing?** The corridors are built around every building taller than
-the flight floor, so any height of about 6 m or more yields the same corridors and therefore the
-same optimization problem. Only very low assumed heights (about 4 m) open overflight routes and
+**Q: Why did the edit change nothing?** In the tested 10/20/30 m settings, unknown buildings block the 8 m flight floor
+with the 2 m vertical margin, yielding the same guide paths and optimization problem. Only very low assumed heights (about 4 m) open overflight routes and
 change the cost.
 
 **Q: Why is a cold solve 50 s?** Mostly the launch-delay search: 12 candidate retimings, each an
 SCP run, solved in parallel. The independent QPs take about 0.4 s.
+
+A “launch delay” reports extra takeoff-cell allocation, not enforced stationary dwell.
+All drones are active over the full horizon. The 50 s and 9 minute timings above are
+historical examples; the December audit took about 80 s for the main coordinated run.
+When selecting another config, pass `--output` too if you want separate persisted edits.

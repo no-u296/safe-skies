@@ -4,3 +4,8 @@
 *.out
 *.toc
 *.pdf
+# Figures are intentional report inputs, not disposable compiled documents.
+!figures/*.pdf
+
+# Retain the final report deliverable alongside its source and figure inputs.
+!PROJECT_REPORT.pdf

@@ -1,3 +1,6 @@
+# Verified dependency snapshot: Linux, CPython 3.12.3, 2026-12-13.
+# Includes the dev and viz extras; install the project separately with --no-deps.
+# This is a version snapshot, not a hash-locked, cross-platform resolver lock.
 certifi==2026.10.23
 cffi==2.1.1
 clarabel==0.11.1
@@ -25,12 +28,13 @@ Pygments==2.21.0
 pyparsing==3.3.3
 pyproj==3.8.0
 pytest==9.2.0
-python-dateutil==4.0.0
+python-dateutil==3.0.0
 qdldl==0.1.9.post1
-ruff==0.17.4
+ruff==0.17.3
 scipy==1.18.1
 scs==3.3.1
 setuptools==84.2.1
 shapely==2.2.0
+six==1.17.0
 sparsediffpy==0.6.1
 tzdata==2026.6
