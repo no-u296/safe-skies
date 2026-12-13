@@ -522,7 +522,6 @@ longer. `--only` selects named sweep cases and merges them into existing summari
 See [README.md](README.md) for setup and [data/README.md](data/README.md) for optional
 data rebuilding. No live data downloads are needed for the supplied scenarios.
 
-
 ## Benchmark results
 
 ### Main three-drone scenario
